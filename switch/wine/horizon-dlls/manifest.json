@@ -30254,13 +30254,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "directx-graphics",
-   "version": 2,
+   "version": 3,
    "size": 282624,
-   "sha256": "5bca106dc3f8043eb5ab05a59801d59a73f234ca455ab711ebe2cada59711c72",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/d3d9.dll",
+   "sha256": "bb33f58c459ade6b72c8e2bb5f65fb91a1bf0d1bf078f156b30f0fac81be1e71",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/d3d9.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "14ebe6b92ea5631b3b9d8b687a20503655d40eb1",
+    "repo": "berlint-hub/autorun",
+    "commit": "3da80b19ed76b32e9e425da67c95f3dcba4cf047",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -30275,9 +30275,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 87457,
-    "sha256": "a34d50b48ab5146c9cfc716c33ec57e4d0fabb565825639ac63c615d85997c94",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/d3d9.dll.z"
+    "size": 87670,
+    "sha256": "4fd41184b5cfaf1a6e621820f16fc5d9f8fcb8f3d4c515384815aa4185c45b23",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/d3d9.dll.z"
    }
   },
   {
@@ -52284,13 +52284,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "directx-graphics",
-   "version": 2,
+   "version": 3,
    "size": 4313088,
-   "sha256": "0c142943a81e629e938ef82ab0cae92241dddac034be1e39fedb90c174a35da0",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/wined3d.dll",
+   "sha256": "0b3a2b7df8a7453ab00f55f585871acf2c297619cda2056f0f71df4ffa094b79",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/wined3d.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "14ebe6b92ea5631b3b9d8b687a20503655d40eb1",
+    "repo": "berlint-hub/autorun",
+    "commit": "3da80b19ed76b32e9e425da67c95f3dcba4cf047",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -52306,9 +52306,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1634522,
-    "sha256": "e36e1f3ed4c1d506c179f0d17c3f112c621925cd7e3538cbdc544c2cb640694a",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/wined3d.dll.z"
+    "size": 1634388,
+    "sha256": "6e62087951fb8b1997569c0307d3b65994713da4e711c47c412b294e096a6461",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/wined3d.dll.z"
    }
   },
   {
