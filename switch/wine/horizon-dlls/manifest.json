@@ -44172,13 +44172,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "opengl-vulkan",
-   "version": 10,
+   "version": 11,
    "size": 2015232,
-   "sha256": "7eaa3dbf773fbb0f39a56f45a66750755a2e1b4a12d72a482eb1ccd33b5f09d5",
+   "sha256": "4fe4ed09be92ff08e8fcb5f6a74636bc67dc93b077df48571195eb2f14b76a60",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/opengl32.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "a3f1c4245202e24d7588727414ab2dd20814d8d3",
+    "commit": "94709c2b9078dd374011b7c4bea608b29e00ea4e",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -44196,8 +44196,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 459250,
-    "sha256": "5996a4c0d710be3874d3e3d0568de1737c4734e10a34c3575e51cd414908d06b",
+    "size": 459454,
+    "sha256": "926ac6b938751ef17ecf02ca9dfe15ffab8ee6d6241f7e24074374ffc0783513",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/opengl32.dll.z"
    }
   },
