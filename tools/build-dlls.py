@@ -19,6 +19,8 @@ What is here:
 - the bundled DXVK and VKD3D-Proton: C:\\dxvk\\d3d9.dll for 32-bit programs,
   C:\\dxvk64 and C:\\vkd3d64 for 64-bit ones (tools/build-dxvk.py,
   tools/build-vkd3d.py);
+- OpenAL Soft 1.25.2 for 32-bit programs, in C:\\openal-soft
+  (tools/build-openal.py);
 - classes.reg, the COM classes those files serve, which the runtime loads as
   DllRegisterServer would have written them on a PC.
 
@@ -72,6 +74,7 @@ import zlib
 
 from autorun import root, horizon_wine, toolchain
 from compat_runtime import COMPAT_PATHS, stage_runtime
+from openal_payload import DLL_NAME as OPENAL_DLL, REVISION as OPENAL_REVISION, VERSION as OPENAL_VERSION
 
 repo = Path(__file__).resolve().parents[1]
 tools = Path(__file__).resolve().parent
@@ -133,7 +136,7 @@ CATEGORIES = [
     ('translation-layers', 'DXVK and VKD3D-Proton: Direct3D 8 to 12 drawn with Vulkan', None),
     ('gaming', 'The Game Explorer, Game Bar and the other parts of Windows that are there for games',
      r'(gameux|gamingtcui|windows\.gaming\.ui\.gamebar)\.dll'),
-    ('audio', 'Windows audio outside DirectX: the multimedia API, MCI, the audio endpoints, speech and the Switch audio driver',
+    ('audio', 'OpenAL Soft and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver',
      r'(winmm|mmdevapi|winenxaudio|midimap|msacm32|audioses|avrt|wdmaud|sound|mcicda|mciseq|mciwave|'
      r'sapi|msttsengine|winealsa|winecoreaudio|winepulse|wineoss)\.(dll|drv)'),
     ('opengl-vulkan', 'OpenGL and Vulkan', r'(opengl32|glu32|vulkan-1|winevulkan|wgl)\.dll'),
@@ -381,6 +384,12 @@ def build_fex(scratch):
                  arch='arm64ec' if 'arm64ec' in name else 'aarch64') for name in ('libarm64ecfex.dll', 'libwow64fex.dll')] + \
         [dict(license=(payload / 'licenses' / name, Path(name).stem)) for name in manifest['licenses']]
 
+def build_openal_soft(scratch):
+    run(sys.executable, tools / 'build-openal.py')
+    payload = repo / 'build/openal-soft-i386/payload'
+    return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft', arch='i386'),
+            dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
+
 def build_dxvk64(scratch):
     run(sys.executable, tools / 'build-dxvk.py')
     payload = repo / 'build/dxvk-amd64/payload'
@@ -469,6 +478,12 @@ EXTRA = [
     dict(key='fex', build=build_fex, category='core', origin='fex', license='MIT',
          sources=['horizon-wine/fex'], identity='fex 2611.1',
          autorun_inputs=['horizon-wine/fex'], repo_inputs=['tools/build-fex.sh', 'tools/fex_payload.py']),
+    dict(key='openal-soft-i386', build=build_openal_soft, category='audio', origin='openal-soft',
+         license='LGPL-2.0-or-later', sources=['.'],
+         identity=f'OpenAL Soft {OPENAL_VERSION} i386 WinMM',
+         repo_inputs=['tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt'],
+         source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
+         asset_repo='berlint-hub/autorun-horizon-dlls'),
     dict(key='dxvk64', build=build_dxvk64, category='translation-layers', origin='dxvk', license='Zlib',
          sources=[], identity='dxvk64', repo_inputs=['tools/build-dxvk.py', 'tools/dxvk_payload.py']),
     dict(key='vkd3d64', build=build_vkd3d64, category='translation-layers', origin='vkd3d-proton',
@@ -605,7 +620,9 @@ def main():
                 entries.append(dict(arch=f['arch'], name=f['name'], path=f['path'], module_dir=None,
                                     origin=extra['origin'], sources=extra['sources'], libs=[],
                                     category=extra['category'], license=extra['license'], built=False,
-                                    features=[], extra=extra['key'], pin=digest))
+                                    features=[], extra=extra['key'], pin=digest,
+                                    source_repo=extra.get('source_repo'), source_commit=extra.get('source_commit'),
+                                    source_version=extra.get('source_version'), asset_repo=extra.get('asset_repo')))
             extra_licenses.update({name: None for name in (previous or {}).get('licenses', {}).get(extra['key'], [])})
             licenses_in[extra['key']] = (previous or {}).get('licenses', {}).get(extra['key'], [])
             continue
@@ -620,7 +637,9 @@ def main():
                 continue
             entries.append(dict(item, module_dir=None, origin=extra['origin'], sources=extra['sources'], libs=[],
                                 category=extra['category'], license=extra['license'], built=True, features=[],
-                                classes=[], extra=extra['key'], pin=digest))
+                                classes=[], extra=extra['key'], pin=digest,
+                                source_repo=extra.get('source_repo'), source_commit=extra.get('source_commit'),
+                                source_version=extra.get('source_version'), asset_repo=extra.get('asset_repo')))
 
     names = [(e['path'], e['name'].lower()) for e in entries]
     assert len(set(names)) == len(names), 'a file is built twice'
@@ -632,6 +651,7 @@ def main():
     assert not missing_licenses, f'missing license metadata: {missing_licenses}'
 
     files, unresolved = [], []
+    asset_bases = {}
     claimed = {}
     present = {}
     for entry in sorted(entries, key=lambda e: (e['path'], e['name'].lower())):
@@ -680,13 +700,18 @@ def main():
                                    for l in dict.fromkeys(ALWAYS + entry['libs']))
         else:
             modified, license = True, entry['license']
-        source = dict(repo=SOURCE_REPO, commit=commit_of, origin=entry['origin'], modified=modified,
+        source = dict(repo=entry.get('source_repo') or SOURCE_REPO,
+                      commit=entry.get('source_commit') or commit_of, origin=entry['origin'], modified=modified,
                       paths=entry['sources'])
         if entry.get('extra'):
             source.update(extra=entry['extra'], pin=entry['pin'])
+        if entry.get('source_version'):
+            source['version'] = entry['source_version']
+        asset_base = f"https://raw.githubusercontent.com/{entry['asset_repo']}" if entry.get('asset_repo') else RAW
+        asset_bases[key] = asset_base
         files.append(dict(
             name=name, path=path, arch=arch, category=entry['category'], version=version,
-            size=size, sha256=digest, url=f'{RAW}/{args.ref}/switch/wine/{path}/{name}',
+            size=size, sha256=digest, url=f'{asset_base}/{args.ref}/switch/wine/{path}/{name}',
             source=source, license=license,
             requires=dict(flavor=FLAVOR, features=entry['features']),
             classes=kept_classes))
@@ -733,7 +758,8 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
             f['compressed'] = dict(encoding='zlib', size=len(data), sha256=hashlib.sha256(data).hexdigest())
-        f['compressed']['url'] = f"{RAW}/{args.ref}/compressed/switch/wine/{f['path']}/{f['name']}.z"
+        asset_base = asset_bases.get(f"{f['path']}/{f['name']}", RAW)
+        f['compressed']['url'] = f"{asset_base}/{args.ref}/compressed/switch/wine/{f['path']}/{f['name']}.z"
     if packed.is_dir():
         for stale in packed.rglob('*'):
             if stale.is_file() and stale not in wanted:
@@ -830,8 +856,8 @@ def readme(manifest):
 The Windows side of [Autorun](https://github.com/autorunhq/autorun), the
 Windows compatibility layer for the Nintendo Switch: every module in
 `system32` (ARM64X) and `syswow64` (i386), built from Autorun's Wine, with
-FEX's CPU modules and the bundled DXVK and VKD3D-Proton. Autorun downloads
-them itself; nothing here needs to be copied by hand.
+FEX's CPU modules, the bundled DXVK and VKD3D-Proton, and 32-bit OpenAL Soft.
+Autorun downloads them itself; nothing here needs to be copied by hand.
 
 **Without a network:** download this repository (Code, Download ZIP) and copy
 its `switch` folder to the root of the SD card, merging folders.

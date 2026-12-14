@@ -11,8 +11,8 @@
 
 Every module a Windows game expects to find in `system32` (ARM64X) and
 `syswow64` (i386), built from Autorun's Wine, with FEX's CPU modules and the
-bundled DXVK and VKD3D-Proton. Autorun downloads what it needs from here and
-keeps it up to date; nothing here needs to be copied by hand.
+bundled DXVK, VKD3D-Proton and OpenAL Soft (32-bit). Autorun downloads what it
+needs from here and keeps it up to date; nothing here needs to be copied by hand.
 
 - **Built from source, none of it Microsoft's.** Every Wine file is Wine's own
   implementation of Windows, some with changes for the Switch. `NOTICE.md` says
@@ -82,7 +82,7 @@ Each file belongs to the part of Windows it is, whatever program uses it:
 | `directx-media` | DirectShow, Media Foundation, Video for Windows and the codecs they use |
 | `translation-layers` | DXVK and VKD3D-Proton: Direct3D 8 to 12 drawn with Vulkan |
 | `gaming` | The Game Explorer, Game Bar and the other parts of Windows that are there for games |
-| `audio` | Windows audio outside DirectX: the multimedia API, MCI, the audio endpoints, speech and the Switch audio driver |
+| `audio` | OpenAL Soft and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver |
 | `opengl-vulkan` | OpenGL and Vulkan |
 | `imaging-text` | GDI+, the image codecs, fonts, text layout and code pages |
 | `c-runtime` | The C and C++ runtimes: MSVCRT, the Visual C++ redistributables, the UCRT, ATL and MFC |

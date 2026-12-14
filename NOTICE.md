@@ -43,6 +43,7 @@ Built from Wine 11.18 as carried by https://github.com/autorunhq/autorun at comm
 | FEX-xxhash | see the text | `LICENSES/FEX-xxhash.txt` |
 | LLVM-runtime-license | see the text | `LICENSES/LLVM-runtime-license.txt` |
 | MinGW-w64-license | see the text | `LICENSES/MinGW-w64-license.txt` |
+| OpenAL-LGPL-2.1 | see the text | `LICENSES/OpenAL-LGPL-2.1.txt` |
 | OpenVR-license | see the text | `LICENSES/OpenVR-license.txt` |
 | SPIRV-Headers-license | see the text | `LICENSES/SPIRV-Headers-license.txt` |
 | VKD3D-DXBC-SPIRV-license | see the text | `LICENSES/VKD3D-DXBC-SPIRV-license.txt` |
