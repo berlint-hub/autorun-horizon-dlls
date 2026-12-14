@@ -18,7 +18,7 @@
   "directx-media": "DirectShow, Media Foundation, Video for Windows and the codecs they use",
   "translation-layers": "DXVK and VKD3D-Proton: Direct3D 8 to 12 drawn with Vulkan",
   "gaming": "The Game Explorer, Game Bar and the other parts of Windows that are there for games",
-  "audio": "Windows audio outside DirectX: the multimedia API, MCI, the audio endpoints, speech and the Switch audio driver",
+  "audio": "OpenAL Soft and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver",
   "opengl-vulkan": "OpenGL and Vulkan",
   "imaging-text": "GDI+, the image codecs, fonts, text layout and code pages",
   "c-runtime": "The C and C++ runtimes: MSVCRT, the Visual C++ redistributables, the UCRT, ATL and MFC",
@@ -49,6 +49,9 @@
    "FEX-tiny-json",
    "FEX-unordered_dense",
    "FEX-xxhash"
+  ],
+  "openal-soft-i386": [
+   "OpenAL-LGPL-2.1"
   ],
   "dxvk64": [
    "DXBC-SPIRV-license",
@@ -291,6 +294,40 @@
     "size": 805,
     "sha256": "1924341ba3753481d43d4ccf5c8d4f7d1415908b12224f4f443b0f23a01e81f7",
     "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/dxvk64/dxvk-manifest.json.z"
+   }
+  },
+  {
+   "name": "OpenAL32.dll",
+   "path": "drive_c/openal-soft",
+   "arch": "i386",
+   "category": "audio",
+   "version": 1,
+   "size": 2843648,
+   "sha256": "bd1345cd9d2716c73fb233cc72d5233444ca24c6191cdaa7d921c86757620291",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft/OpenAL32.dll",
+   "source": {
+    "repo": "kcat/openal-soft",
+    "commit": "b2c48f7718ef3fcf67921a8b6534c4914e328970",
+    "origin": "openal-soft",
+    "modified": true,
+    "paths": [
+     "."
+    ],
+    "version": "1.25.2",
+    "extra": "openal-soft-i386",
+    "pin": "6284ea892d01335e"
+   },
+   "license": "LGPL-2.0-or-later",
+   "requires": {
+    "flavor": "arm64x",
+    "features": []
+   },
+   "classes": [],
+   "compressed": {
+    "encoding": "zlib",
+    "size": 1260223,
+    "sha256": "c68070d6d23d1aa045277456fda0efb45e6e9378e63da0ccc718c1a8e31a26a4",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft/OpenAL32.dll.z"
    }
   },
   {
