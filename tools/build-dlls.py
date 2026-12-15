@@ -19,9 +19,8 @@ What is here:
 - the bundled DXVK and VKD3D-Proton: C:\\dxvk\\d3d9.dll for 32-bit programs,
   C:\\dxvk64 and C:\\vkd3d64 for 64-bit ones (tools/build-dxvk.py,
   tools/build-vkd3d.py);
-- OpenAL Soft 1.25.2 for 32-bit programs, in C:\\openal-soft
-  (tools/build-openal.py), and for 64-bit ones, in C:\\openal-soft64
-  (tools/build-openal64.py);
+- OpenAL Soft 1.25.2 for 32-bit programs, in C:\\openal-soft, and for 64-bit
+  ones, in C:\\openal-soft64 (tools/build-openal.py --arch i386, x86_64);
 - classes.reg, the COM classes those files serve, which the runtime loads as
   DllRegisterServer would have written them on a PC.
 
@@ -385,8 +384,11 @@ def build_fex(scratch):
                  arch='arm64ec' if 'arm64ec' in name else 'aarch64') for name in ('libarm64ecfex.dll', 'libwow64fex.dll')] + \
         [dict(license=(payload / 'licenses' / name, Path(name).stem)) for name in manifest['licenses']]
 
+# What both OpenAL Soft builds are made from, here: one recipe, one validator.
+OPENAL_INPUTS = ['tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt']
+
 def build_openal_soft(scratch):
-    run(sys.executable, tools / 'build-openal.py')
+    run(sys.executable, tools / 'build-openal.py', '--arch', 'i386')
     payload = repo / 'build/openal-soft-i386/payload'
     return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft', arch='i386'),
             dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
@@ -395,7 +397,7 @@ def build_openal_soft(scratch):
 # runtime picks the directory by the program's machine (C:\openal-soft64 for
 # AMD64, RUNTIME_OPENAL_DIR64 in Autorun's runtime.c).
 def build_openal_soft64(scratch):
-    run(sys.executable, tools / 'build-openal64.py')
+    run(sys.executable, tools / 'build-openal.py', '--arch', 'x86_64')
     payload = repo / 'build/openal-soft-amd64/payload'
     return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft64', arch='x86_64'),
             dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
@@ -490,15 +492,14 @@ EXTRA = [
          autorun_inputs=['horizon-wine/fex'], repo_inputs=['tools/build-fex.sh', 'tools/fex_payload.py']),
     dict(key='openal-soft-i386', build=build_openal_soft, category='audio', origin='openal-soft',
          license='LGPL-2.0-or-later', sources=['.'],
-         identity=f'OpenAL Soft {OPENAL_VERSION} i386 WinMM',
-         repo_inputs=['tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt'],
+         identity=f'OpenAL Soft {OPENAL_VERSION} i386 WinMM, static C++ runtime, llvm-mingw 20260505',
+         repo_inputs=OPENAL_INPUTS,
          source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
          asset_repo='berlint-hub/autorun-horizon-dlls'),
     dict(key='openal-soft-amd64', build=build_openal_soft64, category='audio', origin='openal-soft',
          license='LGPL-2.0-or-later', sources=['.'],
          identity=f'OpenAL Soft {OPENAL_VERSION} amd64 WinMM, static C++ runtime, llvm-mingw 20260505',
-         repo_inputs=['tools/build-openal.py', 'tools/build-openal64.py', 'tools/openal_payload.py',
-                      'tools/openal_payload64.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt'],
+         repo_inputs=OPENAL_INPUTS,
          source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
          asset_repo='berlint-hub/autorun-horizon-dlls'),
     dict(key='dxvk64', build=build_dxvk64, category='translation-layers', origin='dxvk', license='Zlib',

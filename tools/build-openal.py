@@ -1,5 +1,28 @@
 #!/usr/bin/env python3
-"""Build OpenAL Soft 1.25.2's 32-bit Windows DLL for the Switch Wine runtime."""
+"""Build OpenAL Soft 1.25.2's Windows DLL, 32-bit (--arch i386) or 64-bit
+(--arch x86_64), for the Switch Wine runtime.
+
+Both builds are the same source (REVISION) and options: WinMM only, as the
+runtime has it, Release, the default HRTF data set built in. Beyond OpenAL
+Soft's own options, each of these is needed:
+
+- The toolchain is pinned to the one the rest of this repository is built
+  with, llvm-mingw 20260505 (clang 22.1.5), and checked, and the linker writes
+  no time stamp (--no-insert-timestamp), so that a DLL can be built again
+  byte for byte.
+- HAVE_WFUNCTION_EFFECTS=OFF: OpenAL Soft turns on clang's function-effects
+  diagnostics, as errors, on any clang that has them (20 and later). At this
+  revision its mixers' 'nonblocking' functions call the _uz literal operator,
+  whose narrowing check can throw where size_t is 32 bits, so no such clang
+  builds the i386 DLL as it is. The check's result is set beforehand, so
+  CMake does not run it and the diagnostics stay off: they check annotations
+  and change no code. (-Wno-error=function-effects in CMAKE_CXX_FLAGS is not
+  enough: OpenAL Soft's own -Werror=function-effects comes after it.)
+- The C++ runtime (libc++, libunwind) is linked in (ALSOFT_STATIC_LIBGCC,
+  ALSOFT_STATIC_STDCXX): llvm-mingw links it as libc++.dll otherwise, which
+  no card has. openal_payload.validate_image refuses such an import.
+- The result is stripped of debug information, as build-dlls.py strips Wine's
+  modules."""
 import argparse
 import os
 from pathlib import Path
@@ -9,6 +32,13 @@ import subprocess
 from openal_payload import DLL_NAME, REVISION, validate_image
 
 REPOSITORY = 'https://github.com/kcat/openal-soft.git'
+TOOLCHAIN = 'llvm-mingw 20260505'
+CLANG_VERSION = 'clang version 22.1.5 '
+# Per architecture: the toolchain's triple, CMake's processor, the build folder.
+TARGETS = {
+    'i386': ('i686-w64-mingw32', 'x86', 'openal-soft-i386'),
+    'x86_64': ('x86_64-w64-mingw32', 'x86_64', 'openal-soft-amd64'),
+}
 
 
 def run(*args, env=None):
@@ -36,13 +66,17 @@ def source_tree(source):
 def main():
     from autorun import horizon_wine, repo, toolchain
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('--arch', choices=sorted(TARGETS), default='i386')
     parser.add_argument('--source', type=Path, default=horizon_wine / 'vendor/openal-soft')
-    parser.add_argument('--build', type=Path, default=repo / 'build/openal-soft-i386')
-    parser.add_argument('--output', type=Path, default=repo / 'build/openal-soft-i386/payload')
+    parser.add_argument('--build', type=Path, help='default: build/openal-soft-i386 or build/openal-soft-amd64')
+    parser.add_argument('--output', type=Path, help='default: payload in the build folder')
     parser.add_argument('--jobs', type=int, default=int(os.environ.get('WINE_NX_JOBS', '8')))
     args = parser.parse_args()
-    source, build, output = args.source.resolve(), args.build.resolve(), args.output.resolve()
+    triple, processor, folder = TARGETS[args.arch]
+    build = (args.build or repo / 'build' / folder).resolve()
+    output = (args.output or build / 'payload').resolve()
+    source = args.source.resolve()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
     if source == build or source in build.parents or build in source.parents:
@@ -51,13 +85,22 @@ def main():
     env = os.environ.copy()
     compiler_bin = Path(env['WINE_NX_LLVM_MINGW']) / 'bin' if env.get('WINE_NX_LLVM_MINGW') else toolchain
     env['PATH'] = str(compiler_bin) + os.pathsep + env['PATH']
+    # Flags from the environment would change the build without the pin knowing.
+    for name in ('CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS'):
+        env.pop(name, None)
     binaries = {}
     for role, tool in (('c', 'clang'), ('cpp', 'clang++'), ('rc', 'windres'),
                        ('ar', 'ar'), ('ranlib', 'ranlib')):
-        name = f'i686-w64-mingw32-{tool}'
+        name = f'{triple}-{tool}'
         binaries[role] = shutil.which(name, path=env['PATH'])
         if not binaries[role]:
             parser.error(f'Missing {name}; set WINE_NX_LLVM_MINGW')
+    strip = shutil.which('llvm-strip', path=str(compiler_bin))
+    if not strip:
+        parser.error(f'Missing llvm-strip in {compiler_bin}')
+    version = subprocess.check_output([binaries['c'], '--version'], text=True).splitlines()[0]
+    if not version.startswith(CLANG_VERSION):
+        parser.error(f'{TOOLCHAIN} ({CLANG_VERSION.strip()}) is what this is built with; found {version}')
     for tool in ('cmake', 'ninja'):
         if not shutil.which(tool, path=env['PATH']):
             parser.error(f'Missing {tool}')
@@ -66,24 +109,27 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     setup = [
         'cmake', '-S', source, '-B', build, '-G', 'Ninja',
-        '-DCMAKE_SYSTEM_NAME=Windows', '-DCMAKE_SYSTEM_PROCESSOR=x86',
+        '-DCMAKE_SYSTEM_NAME=Windows', f'-DCMAKE_SYSTEM_PROCESSOR={processor}',
         f'-DCMAKE_C_COMPILER={binaries["c"]}',
         f'-DCMAKE_CXX_COMPILER={binaries["cpp"]}',
         f'-DCMAKE_RC_COMPILER={binaries["rc"]}',
         f'-DCMAKE_AR={binaries["ar"]}', f'-DCMAKE_RANLIB={binaries["ranlib"]}',
         '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_SCAN_FOR_MODULES=OFF',
+        '-DHAVE_WFUNCTION_EFFECTS=OFF',
+        '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-insert-timestamp',
         '-DALSOFT_ENABLE_MODULES=OFF', '-DALSOFT_UTILS=OFF', '-DALSOFT_EXAMPLES=OFF',
         '-DALSOFT_TESTS=OFF', '-DALSOFT_BACKEND_WASAPI=OFF',
         '-DALSOFT_BACKEND_DSOUND=OFF', '-DALSOFT_BACKEND_WINMM=ON',
-        '-DALSOFT_BACKEND_WAVE=OFF', f'-DCMAKE_INSTALL_PREFIX={build / "install"}',
+        '-DALSOFT_BACKEND_WAVE=OFF',
+        '-DALSOFT_STATIC_LIBGCC=ON', '-DALSOFT_STATIC_STDCXX=ON',
+        f'-DCMAKE_INSTALL_PREFIX={build / "install"}',
     ]
     run(*setup, env=env)
     run('cmake', '--build', build, '--target', 'OpenAL', '--parallel', args.jobs, env=env)
 
-    dll = build / DLL_NAME
-    validate_image(dll)
     output.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(dll, output / DLL_NAME)
+    run(strip, '--strip-debug', '-o', output / DLL_NAME, build / DLL_NAME, env=env)
+    validate_image(output / DLL_NAME, args.arch)
     print(output / DLL_NAME)
 
 
