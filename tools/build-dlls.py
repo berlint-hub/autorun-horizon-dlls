@@ -20,7 +20,8 @@ What is here:
   C:\\dxvk64 and C:\\vkd3d64 for 64-bit ones (tools/build-dxvk.py,
   tools/build-vkd3d.py);
 - OpenAL Soft 1.25.2 for 32-bit programs, in C:\\openal-soft
-  (tools/build-openal.py);
+  (tools/build-openal.py), and for 64-bit ones, in C:\\openal-soft64
+  (tools/build-openal64.py);
 - classes.reg, the COM classes those files serve, which the runtime loads as
   DllRegisterServer would have written them on a PC.
 
@@ -390,6 +391,15 @@ def build_openal_soft(scratch):
     return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft', arch='i386'),
             dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
 
+# Both builds are called OpenAL32.dll, the name a program imports, so the
+# runtime picks the directory by the program's machine (C:\openal-soft64 for
+# AMD64, RUNTIME_OPENAL_DIR64 in Autorun's runtime.c).
+def build_openal_soft64(scratch):
+    run(sys.executable, tools / 'build-openal64.py')
+    payload = repo / 'build/openal-soft-amd64/payload'
+    return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft64', arch='x86_64'),
+            dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
+
 def build_dxvk64(scratch):
     run(sys.executable, tools / 'build-dxvk.py')
     payload = repo / 'build/dxvk-amd64/payload'
@@ -482,6 +492,13 @@ EXTRA = [
          license='LGPL-2.0-or-later', sources=['.'],
          identity=f'OpenAL Soft {OPENAL_VERSION} i386 WinMM',
          repo_inputs=['tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt'],
+         source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
+         asset_repo='berlint-hub/autorun-horizon-dlls'),
+    dict(key='openal-soft-amd64', build=build_openal_soft64, category='audio', origin='openal-soft',
+         license='LGPL-2.0-or-later', sources=['.'],
+         identity=f'OpenAL Soft {OPENAL_VERSION} amd64 WinMM, static C++ runtime, llvm-mingw 20260505',
+         repo_inputs=['tools/build-openal.py', 'tools/build-openal64.py', 'tools/openal_payload.py',
+                      'tools/openal_payload64.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt'],
          source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
          asset_repo='berlint-hub/autorun-horizon-dlls'),
     dict(key='dxvk64', build=build_dxvk64, category='translation-layers', origin='dxvk', license='Zlib',
@@ -856,7 +873,7 @@ def readme(manifest):
 The Windows side of [Autorun](https://github.com/autorunhq/autorun), the
 Windows compatibility layer for the Nintendo Switch: every module in
 `system32` (ARM64X) and `syswow64` (i386), built from Autorun's Wine, with
-FEX's CPU modules, the bundled DXVK and VKD3D-Proton, and 32-bit OpenAL Soft.
+FEX's CPU modules, the bundled DXVK and VKD3D-Proton, and OpenAL Soft (32- and 64-bit).
 Autorun downloads them itself; nothing here needs to be copied by hand.
 
 **Without a network:** download this repository (Code, Download ZIP) and copy

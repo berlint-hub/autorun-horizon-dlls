@@ -11,8 +11,9 @@
 
 Every module a Windows game expects to find in `system32` (ARM64X) and
 `syswow64` (i386), built from Autorun's Wine, with FEX's CPU modules and the
-bundled DXVK, VKD3D-Proton and OpenAL Soft (32-bit). Autorun downloads what it
-needs from here and keeps it up to date; nothing here needs to be copied by hand.
+bundled DXVK, VKD3D-Proton and OpenAL Soft (32- and 64-bit). Autorun downloads
+what it needs from here and keeps it up to date; nothing here needs to be copied
+by hand.
 
 - **Built from source, none of it Microsoft's.** Every Wine file is Wine's own
   implementation of Windows, some with changes for the Switch. `NOTICE.md` says
