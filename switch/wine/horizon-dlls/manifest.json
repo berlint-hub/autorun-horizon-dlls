@@ -53,6 +53,9 @@
   "openal-soft-i386": [
    "OpenAL-LGPL-2.1"
   ],
+  "openal-soft-amd64": [
+   "OpenAL-LGPL-2.1"
+  ],
   "dxvk64": [
    "DXBC-SPIRV-license",
    "DXVK-zlib",
@@ -328,6 +331,40 @@
     "size": 1260223,
     "sha256": "c68070d6d23d1aa045277456fda0efb45e6e9378e63da0ccc718c1a8e31a26a4",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft/OpenAL32.dll.z"
+   }
+  },
+  {
+   "name": "OpenAL32.dll",
+   "path": "drive_c/openal-soft64",
+   "arch": "x86_64",
+   "category": "audio",
+   "version": 1,
+   "size": 3932672,
+   "sha256": "ec18d29705ab3885b6c2c17521baf0e5ba77c09ebd6919d13b670bf5b4012940",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft64/OpenAL32.dll",
+   "source": {
+    "repo": "kcat/openal-soft",
+    "commit": "b2c48f7718ef3fcf67921a8b6534c4914e328970",
+    "origin": "openal-soft",
+    "modified": true,
+    "paths": [
+     "."
+    ],
+    "version": "1.25.2",
+    "extra": "openal-soft-amd64",
+    "pin": "ad8a872722e9109f"
+   },
+   "license": "LGPL-2.0-or-later",
+   "requires": {
+    "flavor": "arm64x",
+    "features": []
+   },
+   "classes": [],
+   "compressed": {
+    "encoding": "zlib",
+    "size": 1400923,
+    "sha256": "8a41c947f6e90cbe0fe252e7ee5c14c5c5760d16d3727c247451a4b60b52307b",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft64/OpenAL32.dll.z"
    }
   },
   {
