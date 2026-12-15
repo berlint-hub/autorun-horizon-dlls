@@ -24959,13 +24959,13 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "core",
-   "version": 2,
+   "version": 3,
    "size": 524288,
-   "sha256": "8105ae8f2bf914fe238634ca6822167eea155b634731ec316107336cb4a56cab",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/wow64.dll",
+   "sha256": "f0e2a49c734635a5b3134de4defc9ada8ef69a0a0bb09d421bb5009c6ad1ff23",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/wow64.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "14ebe6b92ea5631b3b9d8b687a20503655d40eb1",
+    "repo": "berlint-hub/autorun",
+    "commit": "037151acc5335e578688d6a9e241cfa647e273e3",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -24980,9 +24980,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 54256,
-    "sha256": "6e570dd183db3f869e14d479da9f19f170bbe1d9bba9d0b5ff0567e636aae6e2",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/wow64.dll.z"
+    "size": 54725,
+    "sha256": "8f4a5710e6542b7633e7418e471466cce6ff54d43f19027fdc487aaf359a883b",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/wow64.dll.z"
    }
   },
   {
