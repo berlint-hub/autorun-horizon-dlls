@@ -9745,20 +9745,20 @@
    "path": "drive_c/windows/system32",
    "arch": "arm64ec",
    "category": "core",
-   "version": 6,
-   "size": 5582848,
-   "sha256": "94c2777e738b58b53704b5d8b85c051329c1541530bc8806e3128343426672be",
+   "version": 7,
+   "size": 5615616,
+   "sha256": "803d3abc6c5fda1b9d0a5b6acdb00497ebf8d1a58b8e15b2151c4cea453c7577",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/libarm64ecfex.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "8a1eadc6",
+    "commit": "1e6a70fc",
     "origin": "fex",
     "modified": true,
     "paths": [
      "horizon-wine/fex"
     ],
     "extra": "fex",
-    "pin": "82bfb883ddfe56b5"
+    "pin": "73aeb723c0e122ed"
    },
    "license": "MIT",
    "requires": {
@@ -9768,8 +9768,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1277571,
-    "sha256": "5f39e7f60b8664682280a29348e259e24327829af7456746d431f465c5e08f1a",
+    "size": 1285519,
+    "sha256": "434e8db1cc9418f7ad658842eca603c2d4050e2276cf3d4175523e9f24fe80fe",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/libarm64ecfex.dll.z"
    }
   },
@@ -9778,20 +9778,20 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "core",
-   "version": 9,
-   "size": 5005312,
-   "sha256": "7a98b31ad4a25f905d547354060133e630c5c4a2c8adf367b78b061cd6c2f111",
+   "version": 10,
+   "size": 5038080,
+   "sha256": "4bb2c3139eb8c7db614acb65366f3fa37ea5508281175d4274eba46af6fa6ccc",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/libwow64fex.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "8a1eadc6",
+    "commit": "1e6a70fc",
     "origin": "fex",
     "modified": true,
     "paths": [
      "horizon-wine/fex"
     ],
     "extra": "fex",
-    "pin": "82bfb883ddfe56b5"
+    "pin": "73aeb723c0e122ed"
    },
    "license": "MIT",
    "requires": {
@@ -9801,8 +9801,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1147817,
-    "sha256": "1023db697ebab34a35e9ab94228e4b8d57b8e92fa2eafcc1f3ab46b6f6e63727",
+    "size": 1153646,
+    "sha256": "c44c71b4e2369d6d0d9dbec8b3a17b7a4a43de9cc9a0ade9427cfd135a6f5ed7",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/libwow64fex.dll.z"
    }
   },

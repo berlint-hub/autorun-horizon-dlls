@@ -7,10 +7,10 @@ import shutil
 import struct
 import subprocess
 
-VERSION = '2611.1'
-REVISION = '4f9c1f1e36443d22d7655477e34f51b95b685bf1'
+VERSION = '2612.1'
+REVISION = '89de358992ff7d14a789010f320d067866d9697d'
 # Autorun's port of its Horizon patch to that release (horizon-wine/fex).
-PATCH = 'horizon-2611.patch'
+PATCH = 'horizon-2612.patch'
 DLLS = {'libarm64ecfex.dll': 'arm64ec', 'libwow64fex.dll': 'arm64'}
 # The runtime side of the FEX ABI stays with the runtime, in Autorun.
 from autorun import horizon_wine as HORIZON_WINE
