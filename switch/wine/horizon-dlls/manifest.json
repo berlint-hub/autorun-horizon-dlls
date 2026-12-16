@@ -20531,13 +20531,13 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "core",
-   "version": 3,
-   "size": 3604480,
-   "sha256": "c86c58798f4560ec204319b9a04d02e923f95147660e717aa29555bc15b3a3bf",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/user32.dll",
+   "version": 4,
+   "size": 3670016,
+   "sha256": "a44f23a9b7fbfc322d0f202da8f8aa7ab78df48a64c3afc88f0d03cfd1c728c3",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/user32.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "fb9e3918c758ce9944a9145a3f850557ebaaa048",
+    "repo": "berlint-hub/autorun",
+    "commit": "863e525daa500c2483770b72da07b71b854f485b",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -20553,9 +20553,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1117358,
-    "sha256": "921c6eaa95430485dbf56c5f2472f3b50dac34771e6f9b2421c89921da8d6fba",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/user32.dll.z"
+    "size": 1130224,
+    "sha256": "b6cef99dcdfa80ae8b38b0b96631745732edae7617f858ec0ebed216315b5b3c",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/user32.dll.z"
    }
   },
   {
@@ -49376,13 +49376,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "core",
-   "version": 2,
-   "size": 2109440,
-   "sha256": "0b2d52ccbb3c5ece30ea79af319cb3ed5bd47bfad7048ad2ecad89d2a6fe9745",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/user32.dll",
+   "version": 3,
+   "size": 2187264,
+   "sha256": "d9971c2ca090dc3ff80b24d429287ef322c47a541234d8c72ef4be0fba3f02c6",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/user32.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "14ebe6b92ea5631b3b9d8b687a20503655d40eb1",
+    "repo": "berlint-hub/autorun",
+    "commit": "863e525daa500c2483770b72da07b71b854f485b",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -49398,9 +49398,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 720407,
-    "sha256": "cebc6aabded7835bdb1117a7f214c65134482f593faed6f9856c92207f780325",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/user32.dll.z"
+    "size": 736016,
+    "sha256": "15afdad20b825553d521e7ec77b7dc44e03e77510ea3a9f2361ba5299d8f98e5",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/user32.dll.z"
    }
   },
   {
