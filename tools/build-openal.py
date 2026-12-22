@@ -22,7 +22,12 @@ Soft's own options, each of these is needed:
   ALSOFT_STATIC_STDCXX): llvm-mingw links it as libc++.dll otherwise, which
   no card has. openal_payload.validate_image refuses such an import.
 - The result is stripped of debug information, as build-dlls.py strips Wine's
-  modules."""
+  modules.
+- One change to the source, made in a copy (CHANGES): a device called
+  "Generic Software" or "Generic Hardware", with or without what follows it,
+  is the default one. Creative's OpenAL lists its devices so, and a game that
+  has kept such a name in its settings would find no device once this DLL
+  takes the place of the game's own."""
 import argparse
 import os
 from pathlib import Path
@@ -34,6 +39,15 @@ from openal_payload import DLL_NAME, REVISION, validate_image
 REPOSITORY = 'https://github.com/kcat/openal-soft.git'
 TOOLCHAIN = 'llvm-mingw 20260505'
 CLANG_VERSION = 'clang version 22.1.5 '
+# File, what is there once, what comes in its place.
+CHANGES = [
+    ('alc/alc.cpp',
+     '            || al::case_compare(devname, "MMSYSTEM"sv) == 0\n',
+     '            || al::case_compare(devname, "MMSYSTEM"sv) == 0\n'
+     '            /* Creative\'s devices, as "Generic Software on Speakers". */\n'
+     '            || al::case_compare(devname.substr(0, 16), "Generic Software"sv) == 0\n'
+     '            || al::case_compare(devname.substr(0, 16), "Generic Hardware"sv) == 0\n'),
+]
 # Per architecture: the toolchain's triple, CMake's processor, the build folder.
 TARGETS = {
     'i386': ('i686-w64-mingw32', 'x86', 'openal-soft-i386'),
@@ -61,6 +75,19 @@ def source_tree(source):
         ['git', '-C', str(source), 'status', '--porcelain', '--untracked-files=all'], text=True).strip()
     if dirty:
         raise ValueError(f'OpenAL Soft source is modified; refusing to build:\n{dirty}')
+
+
+def changed_copy(source, copy):
+    """source with CHANGES, in copy: the checkout itself stays as it is."""
+    if copy.exists():
+        shutil.rmtree(copy)
+    shutil.copytree(source, copy, symlinks=True)
+    for name, old, new in CHANGES:
+        text = (copy / name).read_text()
+        if text.count(old) != 1:
+            raise ValueError(f'{name}: expected once, found {text.count(old)} times:\n{old}')
+        (copy / name).write_text(text.replace(old, new))
+    return copy
 
 
 def main():
@@ -107,6 +134,7 @@ def main():
 
     source_tree(source)
     build.mkdir(parents=True, exist_ok=True)
+    source = changed_copy(source, build / 'source')
     setup = [
         'cmake', '-S', source, '-B', build, '-G', 'Ninja',
         '-DCMAKE_SYSTEM_NAME=Windows', f'-DCMAKE_SYSTEM_PROCESSOR={processor}',

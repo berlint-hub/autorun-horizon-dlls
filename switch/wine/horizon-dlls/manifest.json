@@ -342,9 +342,9 @@
    "path": "drive_c/openal-soft",
    "arch": "i386",
    "category": "audio",
-   "version": 2,
-   "size": 4149248,
-   "sha256": "55436e91410865c2c8bed5fb5a3c530b1f065dfe6eb5746a486ce6d85f3d687d",
+   "version": 3,
+   "size": 4149760,
+   "sha256": "2b9707a82ba08252f702aa58a808511a9903644262f757fc6fb7e65a33f15a1e",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft/OpenAL32.dll",
    "source": {
     "repo": "kcat/openal-soft",
@@ -356,7 +356,7 @@
     ],
     "version": "1.25.2",
     "extra": "openal-soft-i386",
-    "pin": "3928b19c60aa148f"
+    "pin": "5f17ed925f729528"
    },
    "license": "LGPL-2.0-or-later",
    "requires": {
@@ -366,8 +366,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1489950,
-    "sha256": "731a5890d6e40b18300394c3bd07bd648be7ee6774fc143c043356111d6c880e",
+    "size": 1490084,
+    "sha256": "8dacc5fb0c4955c249e8e3763158e8ce5ab4d245a27dec2bf210b797216e4a5f",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft/OpenAL32.dll.z"
    }
   },
@@ -376,9 +376,9 @@
    "path": "drive_c/openal-soft64",
    "arch": "x86_64",
    "category": "audio",
-   "version": 1,
-   "size": 3932672,
-   "sha256": "ec18d29705ab3885b6c2c17521baf0e5ba77c09ebd6919d13b670bf5b4012940",
+   "version": 2,
+   "size": 3933184,
+   "sha256": "d5cdcfa1a42f3a31db2e0aa3e5588bdf075e1818049eb1c2207b0eb3eef7b5ce",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft64/OpenAL32.dll",
    "source": {
     "repo": "kcat/openal-soft",
@@ -390,7 +390,7 @@
     ],
     "version": "1.25.2",
     "extra": "openal-soft-amd64",
-    "pin": "b6480e468b6272ad"
+    "pin": "0a4c960923bd7870"
    },
    "license": "LGPL-2.0-or-later",
    "requires": {
@@ -400,8 +400,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1400923,
-    "sha256": "8a41c947f6e90cbe0fe252e7ee5c14c5c5760d16d3727c247451a4b60b52307b",
+    "size": 1401165,
+    "sha256": "bc28b81608a800be39da7604f7729fab2372ee0ceb05570db8cbc28ca3704627",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft64/OpenAL32.dll.z"
    }
   },
@@ -14947,13 +14947,13 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "core",
-   "version": 5,
+   "version": 6,
    "size": 2293760,
-   "sha256": "5c29e78a4d944fd8dfaace03be32aa1dd5b84587ad55cc26e16fe03031931c32",
+   "sha256": "66c79e4c5bdbe5e6d878e129caf663091a1754defb2169bde202c8f586667381",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/ntdll.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "863e525daa500c2483770b72da07b71b854f485b",
+    "commit": "2a7c616c7cea339306001608e9e6fdd4dc80b00d",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -14973,8 +14973,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 693125,
-    "sha256": "8ff3e425ecd20b314263f1ed5435d852ba576b4424ebf8c50347d13aa1c6f177",
+    "size": 693276,
+    "sha256": "0ec6fe01b9a93ff3dd76806886b9d4cd66885454c8a5445ca001c8a76da6f001",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/ntdll.dll.z"
    }
   },
@@ -43205,13 +43205,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "core",
-   "version": 4,
+   "version": 5,
    "size": 933888,
-   "sha256": "6c18a7c70612e3194779270e9aad8ff21587b0a5989ceecc49a026e0c3be12bf",
+   "sha256": "a81c2e87ca1c920f0bde79d45b30ae733e6d46a67356eae311afb0d303573850",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/ntdll.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "863e525daa500c2483770b72da07b71b854f485b",
+    "commit": "2a7c616c7cea339306001608e9e6fdd4dc80b00d",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -43229,8 +43229,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 362029,
-    "sha256": "1768a1b9379ba5e1f1ce56f38d7a320ceb51aceb20e5ee12565385a8b0acf9d6",
+    "size": 362268,
+    "sha256": "37eda16c6129f301a7b16bd2feb4fb2e1bcf2e7d6f9deee63f58d29968112b3b",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/ntdll.dll.z"
    }
   },
