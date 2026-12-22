@@ -21,6 +21,8 @@ What is here:
   tools/build-vkd3d.py);
 - OpenAL Soft 1.25.2 for 32-bit programs, in C:\\openal-soft, and for 64-bit
   ones, in C:\\openal-soft64 (tools/build-openal.py --arch i386, x86_64);
+- DSOAL for 32-bit programs, in C:\\dsoal: DirectSound's 3D sound and EAX
+  through that OpenAL Soft (tools/build-dsoal.py);
 - classes.reg, the COM classes those files serve, which the runtime loads as
   DllRegisterServer would have written them on a PC.
 
@@ -74,6 +76,7 @@ import zlib
 
 from autorun import root, horizon_wine, toolchain
 from compat_runtime import COMPAT_PATHS, stage_runtime
+from dsoal_payload import DLL_NAME as DSOAL_DLL, REVISION as DSOAL_REVISION, VERSION as DSOAL_VERSION
 from openal_payload import DLL_NAME as OPENAL_DLL, REVISION as OPENAL_REVISION, VERSION as OPENAL_VERSION
 
 repo = Path(__file__).resolve().parents[1]
@@ -136,7 +139,7 @@ CATEGORIES = [
     ('translation-layers', 'DXVK and VKD3D-Proton: Direct3D 8 to 12 drawn with Vulkan', None),
     ('gaming', 'The Game Explorer, Game Bar and the other parts of Windows that are there for games',
      r'(gameux|gamingtcui|windows\.gaming\.ui\.gamebar)\.dll'),
-    ('audio', 'OpenAL Soft and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver',
+    ('audio', 'OpenAL Soft, DSOAL and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver',
      r'(winmm|mmdevapi|winenxaudio|midimap|msacm32|audioses|avrt|wdmaud|sound|mcicda|mciseq|mciwave|'
      r'sapi|msttsengine|winealsa|winecoreaudio|winepulse|wineoss)\.(dll|drv)'),
     ('opengl-vulkan', 'OpenGL and Vulkan', r'(opengl32|glu32|vulkan-1|winevulkan|wgl)\.dll'),
@@ -402,6 +405,15 @@ def build_openal_soft64(scratch):
     return [dict(file=payload / OPENAL_DLL, name=OPENAL_DLL, path='drive_c/openal-soft64', arch='x86_64'),
             dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1'))]
 
+DSOAL_INPUTS = ['tools/build-dsoal.py', 'tools/dsoal_payload.py', 'tools/openal_payload.py']
+
+def build_dsoal(scratch):
+    run(sys.executable, tools / 'build-dsoal.py')
+    build = repo / 'build/dsoal-i386'
+    return [dict(file=build / 'payload' / DSOAL_DLL, name=DSOAL_DLL, path='drive_c/dsoal', arch='i386'),
+            dict(license=(repo / 'LICENSES/VKD3D-Proton-LGPL-2.1.txt', 'OpenAL-LGPL-2.1')),
+            dict(license=(build / 'source/fmt-11.2.0/LICENSE', 'DSOAL-fmt'))]
+
 def build_dxvk64(scratch):
     run(sys.executable, tools / 'build-dxvk.py')
     payload = repo / 'build/dxvk-amd64/payload'
@@ -501,6 +513,12 @@ EXTRA = [
          identity=f'OpenAL Soft {OPENAL_VERSION} amd64 WinMM, static C++ runtime, llvm-mingw 20260505',
          repo_inputs=OPENAL_INPUTS,
          source_repo='kcat/openal-soft', source_commit=OPENAL_REVISION, source_version=OPENAL_VERSION,
+         asset_repo='berlint-hub/autorun-horizon-dlls'),
+    dict(key='dsoal-i386', build=build_dsoal, category='audio', origin='dsoal',
+         license='LGPL-2.1-or-later', sources=['.'],
+         identity=f'DSOAL {DSOAL_VERSION} i386, static C++ runtime, llvm-mingw 20260505',
+         repo_inputs=DSOAL_INPUTS,
+         source_repo='kcat/dsoal', source_commit=DSOAL_REVISION, source_version=DSOAL_VERSION,
          asset_repo='berlint-hub/autorun-horizon-dlls'),
     dict(key='dxvk64', build=build_dxvk64, category='translation-layers', origin='dxvk', license='Zlib',
          sources=[], identity='dxvk64', repo_inputs=['tools/build-dxvk.py', 'tools/dxvk_payload.py']),
@@ -874,7 +892,7 @@ def readme(manifest):
 The Windows side of [Autorun](https://github.com/autorunhq/autorun), the
 Windows compatibility layer for the Nintendo Switch: every module in
 `system32` (ARM64X) and `syswow64` (i386), built from Autorun's Wine, with
-FEX's CPU modules, the bundled DXVK and VKD3D-Proton, and OpenAL Soft (32- and 64-bit).
+FEX's CPU modules, the bundled DXVK and VKD3D-Proton, OpenAL Soft (32- and 64-bit) and DSOAL.
 Autorun downloads them itself; nothing here needs to be copied by hand.
 
 **Without a network:** download this repository (Code, Download ZIP) and copy

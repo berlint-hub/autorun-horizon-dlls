@@ -27,6 +27,7 @@ Built from Wine 11.18 as carried by https://github.com/autorunhq/autorun at comm
 | libxml2 | MIT | `LICENSES/libxml2.txt` |
 | libxslt | MIT | `LICENSES/libxslt.txt` |
 | zlib | Zlib | `LICENSES/zlib.txt` |
+| DSOAL-fmt | see the text | `LICENSES/DSOAL-fmt.txt` |
 | DXBC-SPIRV-license | see the text | `LICENSES/DXBC-SPIRV-license.txt` |
 | DXIL-SPIRV-license | see the text | `LICENSES/DXIL-SPIRV-license.txt` |
 | DXVK-zlib | see the text | `LICENSES/DXVK-zlib.txt` |

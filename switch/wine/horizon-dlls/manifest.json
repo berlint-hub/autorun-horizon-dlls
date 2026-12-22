@@ -18,7 +18,7 @@
   "directx-media": "DirectShow, Media Foundation, Video for Windows and the codecs they use",
   "translation-layers": "DXVK and VKD3D-Proton: Direct3D 8 to 12 drawn with Vulkan",
   "gaming": "The Game Explorer, Game Bar and the other parts of Windows that are there for games",
-  "audio": "OpenAL Soft and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver",
+  "audio": "OpenAL Soft, DSOAL and Windows audio outside DirectX: the multimedia API, MCI, audio endpoints, speech and the Switch audio driver",
   "opengl-vulkan": "OpenGL and Vulkan",
   "imaging-text": "GDI+, the image codecs, fonts, text layout and code pages",
   "c-runtime": "The C and C++ runtimes: MSVCRT, the Visual C++ redistributables, the UCRT, ATL and MFC",
@@ -56,6 +56,10 @@
   "openal-soft-amd64": [
    "OpenAL-LGPL-2.1"
   ],
+  "dsoal-i386": [
+   "OpenAL-LGPL-2.1",
+   "DSOAL-fmt"
+  ],
   "dxvk64": [
    "DXBC-SPIRV-license",
    "DXVK-zlib",
@@ -82,6 +86,40 @@
   ]
  },
  "files": [
+  {
+   "name": "dsound.dll",
+   "path": "drive_c/dsoal",
+   "arch": "i386",
+   "category": "audio",
+   "version": 1,
+   "size": 1972736,
+   "sha256": "dbdd0e0ab7b022aa73952eb8daee3c45ca7c4770d1c2fc2e08d28f8f575a9cec",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/dsoal/dsound.dll",
+   "source": {
+    "repo": "kcat/dsoal",
+    "commit": "7ce0fbd4a2f40a8417af0a1e418b44e0c29c7bdf",
+    "origin": "dsoal",
+    "modified": true,
+    "paths": [
+     "."
+    ],
+    "version": "0.9",
+    "extra": "dsoal-i386",
+    "pin": "c5095cf3e130843e"
+   },
+   "license": "LGPL-2.1-or-later",
+   "requires": {
+    "flavor": "arm64x",
+    "features": []
+   },
+   "classes": [],
+   "compressed": {
+    "encoding": "zlib",
+    "size": 696099,
+    "sha256": "e64747b2137faf930196bd4371ba8b37d0df308184510a572b2875f332ab186b",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/dsoal/dsound.dll.z"
+   }
+  },
   {
    "name": "d3d9.dll",
    "path": "drive_c/dxvk",
