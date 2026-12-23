@@ -12,7 +12,8 @@ import openal_payload  # noqa: E402
 from openal_payload import DLL_NAME, REVISION, VERSION, validate_image  # noqa: E402
 
 # What both builds are made from (OPENAL_INPUTS in tools/build-dlls.py).
-INPUTS = ('tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt')
+INPUTS = ('tools/build-openal.py', 'tools/openal-soft-mixers.patch', 'tools/openal_payload.py',
+          'LICENSES/VKD3D-Proton-LGPL-2.1.txt')
 
 
 class OpenALPayload:

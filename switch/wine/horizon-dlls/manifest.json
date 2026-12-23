@@ -342,9 +342,9 @@
    "path": "drive_c/openal-soft",
    "arch": "i386",
    "category": "audio",
-   "version": 3,
-   "size": 4149760,
-   "sha256": "2b9707a82ba08252f702aa58a808511a9903644262f757fc6fb7e65a33f15a1e",
+   "version": 4,
+   "size": 4151808,
+   "sha256": "3c7b392c6bfb6d020b9f51901fffcb640daef964020c1b1cdc955f96883e13e9",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft/OpenAL32.dll",
    "source": {
     "repo": "kcat/openal-soft",
@@ -356,7 +356,7 @@
     ],
     "version": "1.25.2",
     "extra": "openal-soft-i386",
-    "pin": "5f17ed925f729528"
+    "pin": "4f2fcfe2e2aa37a1"
    },
    "license": "LGPL-2.0-or-later",
    "requires": {
@@ -366,8 +366,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1490084,
-    "sha256": "8dacc5fb0c4955c249e8e3763158e8ce5ab4d245a27dec2bf210b797216e4a5f",
+    "size": 1491698,
+    "sha256": "ddb271969bb5a443d28ee4e66e5e37226553753ae20e9b0fa958a382cf13999e",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft/OpenAL32.dll.z"
    }
   },
@@ -376,9 +376,9 @@
    "path": "drive_c/openal-soft64",
    "arch": "x86_64",
    "category": "audio",
-   "version": 2,
-   "size": 3933184,
-   "sha256": "d5cdcfa1a42f3a31db2e0aa3e5588bdf075e1818049eb1c2207b0eb3eef7b5ce",
+   "version": 3,
+   "size": 3936768,
+   "sha256": "abf41859922449dd53c86af2788433db011c33033ed02ce027ceb7173ed4b0f2",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/openal-soft64/OpenAL32.dll",
    "source": {
     "repo": "kcat/openal-soft",
@@ -390,7 +390,7 @@
     ],
     "version": "1.25.2",
     "extra": "openal-soft-amd64",
-    "pin": "0a4c960923bd7870"
+    "pin": "a74fc8f4d4bd969c"
    },
    "license": "LGPL-2.0-or-later",
    "requires": {
@@ -400,8 +400,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 1401165,
-    "sha256": "bc28b81608a800be39da7604f7729fab2372ee0ceb05570db8cbc28ca3704627",
+    "size": 1404299,
+    "sha256": "527cb630d09369af6eabf39fdeccdcec3a46d863f289459f45b6e5a020037275",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/openal-soft64/OpenAL32.dll.z"
    }
   },
