@@ -23,11 +23,26 @@ Soft's own options, each of these is needed:
   no card has. openal_payload.validate_image refuses such an import.
 - The result is stripped of debug information, as build-dlls.py strips Wine's
   modules.
-- One change to the source, made in a copy (CHANGES): a device called
-  "Generic Software" or "Generic Hardware", with or without what follows it,
-  is the default one. Creative's OpenAL lists its devices so, and a game that
-  has kept such a name in its settings would find no device once this DLL
-  takes the place of the game's own."""
+- Two changes to the source, made in a copy. One is in CHANGES: a device
+  called "Generic Software" or "Generic Hardware", with or without what
+  follows it, is the default one. Creative's OpenAL lists its devices so, and
+  a game that has kept such a name in its settings would find no device once
+  this DLL takes the place of the game's own.
+- The other one is openal-soft-mixers.patch, beside this file: the mixer is
+  the busiest thread of some games after their own one, and as a translated
+  program it took up to 60 % of a core of the Switch. What the patch makes
+  different, with the cycles a Cortex-A57 needs for what the translator
+  (FEX) makes of each loop:
+  - The headphone rendering applies a response to four input samples at once
+    and not to one: 44 cycles become 20 for the same work, or 10 with fused
+    multiply-add, which is used where the processor has it (FMA, "fma" in
+    disable-cpu-exts). Without it the result is the same bit for bit.
+  - Two filters in a row (every voice's and the reverb's) work on different
+    samples in the same vectors: 67 cycles a sample become 16. The result
+    differs by its rounding, about 100 dB below the sound.
+  - The reverb doesn't fade or interpolate where nothing changes (between
+    the same two taps, without modulation), and effects' buffers are cleared
+    a line at a time and not a sample at a time. Both bit for bit the same."""
 import argparse
 import os
 from pathlib import Path
@@ -48,6 +63,7 @@ CHANGES = [
      '            || al::case_compare(devname.substr(0, 16), "Generic Software"sv) == 0\n'
      '            || al::case_compare(devname.substr(0, 16), "Generic Hardware"sv) == 0\n'),
 ]
+PATCH = Path(__file__).with_name('openal-soft-mixers.patch')
 # Per architecture: the toolchain's triple, CMake's processor, the build folder.
 TARGETS = {
     'i386': ('i686-w64-mingw32', 'x86', 'openal-soft-i386'),
@@ -78,7 +94,8 @@ def source_tree(source):
 
 
 def changed_copy(source, copy):
-    """source with CHANGES, in copy: the checkout itself stays as it is."""
+    """source with CHANGES and PATCH, in copy: the checkout itself stays as it
+    is."""
     if copy.exists():
         shutil.rmtree(copy)
     shutil.copytree(source, copy, symlinks=True)
@@ -87,6 +104,7 @@ def changed_copy(source, copy):
         if text.count(old) != 1:
             raise ValueError(f'{name}: expected once, found {text.count(old)} times:\n{old}')
         (copy / name).write_text(text.replace(old, new))
+    run('git', '-C', copy, 'apply', PATCH)
     return copy
 
 

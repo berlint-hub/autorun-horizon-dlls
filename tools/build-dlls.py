@@ -388,7 +388,7 @@ def build_fex(scratch):
         [dict(license=(payload / 'licenses' / name, Path(name).stem)) for name in manifest['licenses']]
 
 # What both OpenAL Soft builds are made from, here: one recipe, one validator.
-OPENAL_INPUTS = ['tools/build-openal.py', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt']
+OPENAL_INPUTS = ['tools/build-openal.py', 'tools/openal-soft-mixers.patch', 'tools/openal_payload.py', 'LICENSES/VKD3D-Proton-LGPL-2.1.txt']
 
 def build_openal_soft(scratch):
     run(sys.executable, tools / 'build-openal.py', '--arch', 'i386')

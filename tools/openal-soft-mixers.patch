@@ -1,0 +1,659 @@
+diff --git a/alc/alc.cpp b/alc/alc.cpp
+index 321b185..e987433 100644
+--- a/alc/alc.cpp
++++ b/alc/alc.cpp
+@@ -455,7 +455,7 @@ void alc_initconfig()
+     capfilter |= CPU_CAP_NEON;
+ #endif
+ #if HAVE_SSE4_1
+-    capfilter |= CPU_CAP_SSE | CPU_CAP_SSE2 | CPU_CAP_SSE3 | CPU_CAP_SSE4_1;
++    capfilter |= CPU_CAP_SSE | CPU_CAP_SSE2 | CPU_CAP_SSE3 | CPU_CAP_SSE4_1 | CPU_CAP_FMA;
+ #elif HAVE_SSE3
+     capfilter |= CPU_CAP_SSE | CPU_CAP_SSE2 | CPU_CAP_SSE3;
+ #elif HAVE_SSE2
+@@ -488,6 +488,8 @@ void alc_initconfig()
+                     capfilter &= ~CPU_CAP_SSE3;
+                 else if(al::case_compare(entry, "sse4.1"sv) == 0)
+                     capfilter &= ~CPU_CAP_SSE4_1;
++                else if(al::case_compare(entry, "fma"sv) == 0)
++                    capfilter &= ~CPU_CAP_FMA;
+                 else if(al::case_compare(entry, "neon"sv) == 0)
+                     capfilter &= ~CPU_CAP_NEON;
+                 else
+@@ -503,11 +505,12 @@ void alc_initconfig()
+             TRACE("Name: \"{}\"", cpuopt->mName);
+         }
+         auto const caps = cpuopt->mCaps;
+-        TRACE("Extensions:{}{}{}{}{}{}",
++        TRACE("Extensions:{}{}{}{}{}{}{}",
+             ((capfilter&CPU_CAP_SSE)   ?(caps&CPU_CAP_SSE)   ?" +SSE"sv    : " -SSE"sv    : ""sv),
+             ((capfilter&CPU_CAP_SSE2)  ?(caps&CPU_CAP_SSE2)  ?" +SSE2"sv   : " -SSE2"sv   : ""sv),
+             ((capfilter&CPU_CAP_SSE3)  ?(caps&CPU_CAP_SSE3)  ?" +SSE3"sv   : " -SSE3"sv   : ""sv),
+             ((capfilter&CPU_CAP_SSE4_1)?(caps&CPU_CAP_SSE4_1)?" +SSE4.1"sv : " -SSE4.1"sv : ""sv),
++            ((capfilter&CPU_CAP_FMA)   ?(caps&CPU_CAP_FMA)   ?" +FMA"sv    : " -FMA"sv    : ""sv),
+             ((capfilter&CPU_CAP_NEON)  ?(caps&CPU_CAP_NEON)  ?" +NEON"sv   : " -NEON"sv   : ""sv),
+             (!capfilter) ? " -none-"sv : ""sv);
+         CPUCapFlags = caps & capfilter;
+diff --git a/alc/alu.cpp b/alc/alu.cpp
+index b7f0918..7833e79 100644
+--- a/alc/alu.cpp
++++ b/alc/alu.cpp
+@@ -2184,10 +2184,15 @@ void ProcessContexts(DeviceBase const *const device, unsigned const SamplesToDo)
+         /* Process pending property updates for objects on the context. */
+         ProcessParamUpdates(ctx, auxslots, sorted_slots, voices);
+ 
+-        /* Clear auxiliary effect slot mixing buffers. */
+-        std::ranges::fill(auxslots | std::views::transform(&EffectSlotBase::Wet)
+-            | std::views::transform(&MixParams::Buffer) | std::views::join | std::views::join,
+-            0.0f);
++        /* Clear auxiliary effect slot mixing buffers. This is done line by
++         * line because joining twice makes for a loop which clears one sample
++         * at a time.
++         */
++        std::ranges::for_each(auxslots, [](EffectSlotBase *const slot)
++        {
++            std::ranges::for_each(slot->Wet.Buffer, [](FloatBufferLine &line)
++            { std::ranges::fill(line, 0.0f); });
++        });
+ 
+         /* Process voices that have a playing source. */
+         std::ranges::for_each(voices, [ctx,curtime,SamplesToDo](Voice *voice)
+diff --git a/alc/effects/reverb.cpp b/alc/effects/reverb.cpp
+index fcd9a56..6ef797b 100644
+--- a/alc/effects/reverb.cpp
++++ b/alc/effects/reverb.cpp
+@@ -438,6 +438,13 @@ struct Modulation {
+ 
+     auto calcDelays(std::size_t todo) -> std::span<unsigned const>;
+ 
++    /** Moves on without calculating the delays, for when there's no depth. */
++    auto skipDelays(std::size_t const todo) noexcept -> std::span<unsigned const>
++    {
++        Index += Step * gsl::narrow_cast<unsigned>(todo);
++        return {};
++    }
++
+     void clear() noexcept
+     {
+         Index = 0u;
+@@ -1583,6 +1590,20 @@ void ReverbPipeline::processEarly(DelayLineU const &main_delay, std::size_t offs
+                 const auto max_tap = std::max(early_delay_tap0, early_delay_tap1);
+                 const auto td = std::min(input.size()-max_tap, todo-i);
+ 
++                /* Without a change there's only one tap to read, and nothing
++                 * to fade between.
++                 */
++                if(early_delay_tap0 == early_delay_tap1 && earlycoeff0 == earlycoeff1)
++                {
++                    tmp = std::ranges::transform(input.subspan(early_delay_tap0, td), tmp,
++                        [earlycoeff0](float const in) noexcept -> float
++                    { return in*earlycoeff0; }).out;
++                    early_delay_tap0 += td;
++                    early_delay_tap1 += td;
++                    i += td;
++                    continue;
++                }
++
+                 tmp = std::ranges::transform(input.subspan(early_delay_tap0, td),
+                     input.subspan(early_delay_tap1, td), tmp,
+                     [earlycoeff0,earlycoeff1,fadeStep,&fadeCount](float const in0, float const in1)
+@@ -1699,8 +1720,11 @@ void ReverbPipeline::processLate(std::size_t offset, std::size_t const samplesTo
+         const auto todo = std::min(std::min(mLate.Offset[0],MAX_UPDATE_SAMPLES), samplesToDo-base);
+         ASSUME(todo > 0);
+ 
+-        /* First, calculate the modulated delays for the late feedback. */
+-        const auto delays = mLate.Mod.calcDelays(todo);
++        /* First, calculate the modulated delays for the late feedback. Without
++         * modulation they're all 0.
++         */
++        const auto modulated = mLate.Mod.Depth != 0.0f;
++        const auto delays = modulated ? mLate.Mod.calcDelays(todo) : mLate.Mod.skipDelays(todo);
+ 
+         /* Now load samples from the feedback delay lines. Filter the signal to
+          * apply its frequency-dependent decay.
+@@ -1711,8 +1735,8 @@ void ReverbPipeline::processLate(std::size_t offset, std::size_t const samplesTo
+             const auto midGain = mLate.T60[j].mMidGain;
+             auto late_feedb_tap = std::size_t{offset - mLate.Offset[j]};
+ 
+-            std::ranges::transform(delays, tempSamples[j].begin(),
+-                [input,midGain,&late_feedb_tap](std::size_t const idelay) -> float
++            const auto load_sample = [input,midGain,&late_feedb_tap](std::size_t const idelay)
++                -> float
+             {
+                 /* Calculate the read sample offset and sub-sample offset
+                  * between it and the next sample.
+@@ -1734,7 +1758,44 @@ void ReverbPipeline::processLate(std::size_t offset, std::size_t const samplesTo
+                     + out2*gCubicTable.getCoeff2(delayoffset)
+                     + out3*gCubicTable.getCoeff3(delayoffset);
+                 return out * midGain;
+-            });
++            };
++            if(modulated)
++                std::ranges::transform(delays, tempSamples[j].begin(), load_sample);
++            else
++            {
++                auto output = std::span{tempSamples[j]}.first(todo);
++                while(!output.empty())
++                {
++                    /* All samples have the same place between their neighbors
++                     * now, so they can be read in a row up to the end of the
++                     * line. The first three there also need the line's last
++                     * ones.
++                     */
++                    const auto pos = late_feedb_tap & (input.size()-1);
++                    if(pos < 3)
++                    {
++                        output.front() = load_sample(0_uz);
++                        output = output.subspan(1);
++                        continue;
++                    }
++
++                    const auto td = std::min(input.size()-pos, output.size());
++                    const auto src = input.subspan(pos-3, td+3);
++                    const auto coeff0 = gCubicTable.getCoeff0(0_uz);
++                    const auto coeff1 = gCubicTable.getCoeff1(0_uz);
++                    const auto coeff2 = gCubicTable.getCoeff2(0_uz);
++                    const auto coeff3 = gCubicTable.getCoeff3(0_uz);
++                    const auto dst = output.first(td);
++                    for(const auto i : std::views::iota(0_uz, td))
++                    {
++                        const auto out = src[i+3]*coeff0 + src[i+2]*coeff1 + src[i+1]*coeff2
++                            + src[i]*coeff3;
++                        dst[i] = out * midGain;
++                    }
++                    late_feedb_tap += td;
++                    output = output.subspan(td);
++                }
++            }
+ 
+             mLate.T60[j].process(std::span{tempSamples[j]}.first(todo));
+         }
+@@ -1760,6 +1821,18 @@ void ReverbPipeline::processLate(std::size_t offset, std::size_t const samplesTo
+                 const auto max_delay_tap = std::max(late_delay_tap0, late_delay_tap1);
+                 const auto td = std::min(samples.size(), input.size()-max_delay_tap);
+ 
++                /* Without a change there's only one tap to read. */
++                if(late_delay_tap0 == late_delay_tap1)
++                {
++                    std::ranges::transform(samples.first(td), input.subspan(late_delay_tap0, td),
++                        samples.begin(), [densityGain](float const sample, float const in) noexcept
++                    { return in*densityGain + sample; });
++                    late_delay_tap0 += td;
++                    late_delay_tap1 += td;
++                    samples = samples.subspan(td);
++                    continue;
++                }
++
+                 std::ranges::transform(samples.first(td), samples.begin(),
+                     [input,densityGain,densityStep,&late_delay_tap0,&late_delay_tap1,&fadeCount]
+                     (float const sample) noexcept -> float
+diff --git a/core/cpu_caps.cpp b/core/cpu_caps.cpp
+index 6f5d124..9becbfd 100644
+--- a/core/cpu_caps.cpp
++++ b/core/cpu_caps.cpp
+@@ -114,6 +114,20 @@ auto GetCPUInfo() -> std::optional<CPUInfo>
+             ret.mCaps |= CPU_CAP_SSE3;
+         if((ret.mCaps&CPU_CAP_SSE3) && (cpuregs[2]&(1<<19)))
+             ret.mCaps |= CPU_CAP_SSE4_1;
++#if defined(__GNUC__)
++        /* Fused multiply-add is an AVX instruction, which the OS has to
++         * support as well.
++         */
++        static constexpr auto FmaBits = (1<<12) | (1<<27) | (1<<28);
++        if((ret.mCaps&CPU_CAP_SSE4_1) && (cpuregs[2]&FmaBits) == FmaBits)
++        {
++            auto xcr0 = 0u;
++            auto xcr0_high = 0u;
++            __asm__ __volatile__("xgetbv" : "=a"(xcr0), "=d"(xcr0_high) : "c"(0));
++            if((xcr0&6) == 6)
++                ret.mCaps |= CPU_CAP_FMA;
++        }
++#endif
+     }
+ 
+ #else
+diff --git a/core/cpu_caps.h b/core/cpu_caps.h
+index 31096e0..1e4d129 100644
+--- a/core/cpu_caps.h
++++ b/core/cpu_caps.h
+@@ -12,6 +12,7 @@ enum {
+     CPU_CAP_SSE3   = 1<<2,
+     CPU_CAP_SSE4_1 = 1<<3,
+     CPU_CAP_NEON   = 1<<4,
++    CPU_CAP_FMA    = 1<<5,
+ };
+ 
+ struct CPUInfo {
+diff --git a/core/filters/biquad.cpp b/core/filters/biquad.cpp
+index 0c650b6..d378995 100644
+--- a/core/filters/biquad.cpp
++++ b/core/filters/biquad.cpp
+@@ -1,5 +1,6 @@
+ 
+ #include "config.h"
++#include "config_simd.h"
+ 
+ #include "biquad.h"
+ 
+@@ -10,6 +11,11 @@
+ #include <cstddef>
+ #include <numbers>
+ #include <ranges>
++#include <tuple>
++
++#if HAVE_SSE_INTRINSICS
++#include <emmintrin.h>
++#endif
+ 
+ #include "alnumeric.h"
+ #include "gsl/gsl"
+@@ -251,6 +257,86 @@ void BiquadInterpFilter::process(std::span<float const> src, std::span<float> ds
+ }
+ 
+ 
++#if HAVE_SSE_INTRINSICS
++namespace {
++
++/* A single instruction for a translator of x86 code to others, where the
++ * shufps a compiler makes of it needs a table.
++ */
++force_inline auto rotate_up(__m128 const value) noexcept -> __m128
++{
++#ifdef __GNUC__
++    auto ret = __m128{};
++    __asm__("pshufd $0x93, %1, %0" : "=x"(ret) : "x"(value));
++    return ret;
++#else
++    return _mm_shuffle_ps(value, value, _MM_SHUFFLE(2, 1, 0, 3));
++#endif
++}
++
++force_inline auto high_pair(__m128 const value) noexcept -> __m128
++{ return _mm_movehl_ps(value, value); }
++
++/* Two filters in a row, where each sample would take as long as everything
++ * that depends on the one before it: some 70 cycles on a Cortex-A57 for what
++ * its units do in 18. Two things are different here:
++ *
++ * - What a filter makes of its input (the numerator) is calculated for four
++ *   samples at once, and only what it makes of its own output is left to go
++ *   sample by sample: y[n] = w[n] - a2*y[n-2] - a1*y[n-1].
++ * - The second filter works on what the first one gave eight samples earlier,
++ *   in the same vectors.
++ *
++ * It's the same as the direct form II which the filters are given and leave in
++ * their components: what they start with is added to the first two samples.
++ */
++struct FilterPair {
++    __m128 mB0, mB1, mB2;
++    __m128 mNextB0, mNextB1, mNextB2;
++    __m128 mA1, mA2;
++
++    /* What the numerators make of the next four samples. */
++    __m128 mW, mNextW, mNextNextW;
++    /* The last two outputs. */
++    __m128 mY1, mY2;
++    /* The first filter's last four outputs, and those rotated. */
++    __m128 mPrev, mPrevRot;
++
++    force_inline auto step() noexcept -> __m128
++    {
++        auto const lo = _mm_unpacklo_ps(mW, mNextW);
++        auto const hi = _mm_unpackhi_ps(mW, mNextW);
++
++        auto const y0 = _mm_sub_ps(_mm_sub_ps(lo, _mm_mul_ps(mY2, mA2)), _mm_mul_ps(mY1, mA1));
++        auto const y1 = _mm_sub_ps(_mm_sub_ps(high_pair(lo), _mm_mul_ps(mY1, mA2)),
++            _mm_mul_ps(y0, mA1));
++        auto const y01 = _mm_unpacklo_ps(y0, y1);
++        mY2 = _mm_sub_ps(_mm_sub_ps(hi, _mm_mul_ps(y0, mA2)), _mm_mul_ps(y1, mA1));
++        mY1 = _mm_sub_ps(_mm_sub_ps(high_pair(hi), _mm_mul_ps(y1, mA2)), _mm_mul_ps(mY2, mA1));
++        auto const y23 = _mm_unpacklo_ps(mY2, mY1);
++
++        auto const cur = _mm_movelh_ps(y01, y23);
++        auto const rot = rotate_up(cur);
++        mNextW = mNextNextW;
++        mNextNextW = _mm_add_ps(_mm_add_ps(_mm_mul_ps(cur, mNextB0),
++            _mm_mul_ps(_mm_move_ss(rot, mPrevRot), mNextB1)),
++            _mm_mul_ps(_mm_shuffle_ps(mPrev, cur, _MM_SHUFFLE(1, 0, 3, 2)), mNextB2));
++        mPrev = cur;
++        mPrevRot = rot;
++
++        return _mm_movehl_ps(y23, y01);
++    }
++
++    force_inline void load(float const *const src) noexcept
++    {
++        mW = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_loadu_ps(src), mB0),
++            _mm_mul_ps(_mm_loadu_ps(src-1), mB1)), _mm_mul_ps(_mm_loadu_ps(src-2), mB2));
++    }
++};
++
++} // namespace
++#endif
++
+ void BiquadFilter::dualProcess(BiquadFilter &other, std::span<float const> const src,
+     std::span<float> const dst) noexcept NONBLOCKING
+ {
+@@ -260,7 +346,67 @@ void BiquadFilter::dualProcess(BiquadFilter &other, std::span<float const> const
+     auto z11 = other.mZ1;
+     auto z12 = other.mZ2;
+ 
+-    std::ranges::transform(src, dst.begin(),
++    auto done = std::size_t{0};
++#if HAVE_SSE_INTRINSICS
++    if(src.size() >= 16)
++    {
++        done = src.size() - src.size()%4;
++        auto const *in = src.data();
++        auto *out = dst.first(done).data();
++        auto const *const in_last = in + (done-4);
++        /* The samples may be replaced on the way. */
++        auto const x1 = in[done-1];
++        auto const x2 = in[done-2];
++
++        auto pair = FilterPair{
++            _mm_set1_ps(mCoeffs.mB0), _mm_set1_ps(mCoeffs.mB1), _mm_set1_ps(mCoeffs.mB2),
++            _mm_set1_ps(other.mCoeffs.mB0), _mm_set1_ps(other.mCoeffs.mB1),
++            _mm_set1_ps(other.mCoeffs.mB2),
++            _mm_setr_ps(mCoeffs.mA1, other.mCoeffs.mA1, mCoeffs.mA1, other.mCoeffs.mA1),
++            _mm_setr_ps(mCoeffs.mA2, other.mCoeffs.mA2, mCoeffs.mA2, other.mCoeffs.mA2),
++            _mm_setr_ps(in[0]*mCoeffs.mB0 + z01, in[1]*mCoeffs.mB0 + in[0]*mCoeffs.mB1 + z02,
++                in[2]*mCoeffs.mB0 + in[1]*mCoeffs.mB1 + in[0]*mCoeffs.mB2,
++                in[3]*mCoeffs.mB0 + in[2]*mCoeffs.mB1 + in[1]*mCoeffs.mB2),
++            _mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps(),
++            _mm_setzero_ps(), _mm_setzero_ps()};
++
++        /* The first filter's first eight samples, the second one is silent. */
++        std::ignore = pair.step();
++        pair.mNextNextW = _mm_add_ps(pair.mNextNextW, _mm_setr_ps(z11, z12, 0.0f, 0.0f));
++        in += 4;
++        pair.load(in);
++        std::ignore = pair.step();
++
++        while(in != in_last)
++        {
++            in += 4;
++            pair.load(in);
++            _mm_storeu_ps(out, pair.step());
++            out += 4;
++        }
++        alignas(16) auto y1 = std::array<float, 4>{};
++        alignas(16) auto y2 = std::array<float, 4>{};
++        _mm_store_ps(y1.data(), pair.mY1);
++        _mm_store_ps(y2.data(), pair.mY2);
++        auto const y01 = y1[0];
++        auto const y02 = y2[0];
++
++        /* The second filter's last eight samples, the first one gets silence. */
++        pair.mW = _mm_setzero_ps();
++        _mm_storeu_ps(out, pair.step());
++        _mm_storeu_ps(out+4, pair.step());
++        _mm_store_ps(y1.data(), pair.mY1);
++        _mm_store_ps(y2.data(), pair.mY2);
++
++        z01 = x1*mCoeffs.mB1 - y01*mCoeffs.mA1 + (x2*mCoeffs.mB2 - y02*mCoeffs.mA2);
++        z02 = x1*mCoeffs.mB2 - y01*mCoeffs.mA2;
++        z11 = y01*other.mCoeffs.mB1 - y1[1]*other.mCoeffs.mA1
++            + (y02*other.mCoeffs.mB2 - y2[1]*other.mCoeffs.mA2);
++        z12 = y01*other.mCoeffs.mB2 - y1[1]*other.mCoeffs.mA2;
++    }
++#endif
++
++    std::ranges::transform(src.subspan(done), dst.subspan(done).begin(),
+         [coeffs0=mCoeffs,coeffs1=other.mCoeffs,&z01,&z02,&z11,&z12](float const x0) noexcept
+         -> float
+     {
+diff --git a/core/mixer/mixer_sse.cpp b/core/mixer/mixer_sse.cpp
+index 3b8c70d..f30683e 100644
+--- a/core/mixer/mixer_sse.cpp
++++ b/core/mixer/mixer_sse.cpp
+@@ -11,12 +11,12 @@
+ 
+ #include "core/bsinc_defs.h"
+ #include "core/bufferline.h"
++#include "core/cpu_caps.h"
+ #include "core/cubic_defs.h"
+ #include "core/mixer/hrtfdefs.h"
+ #include "core/resampler_limits.h"
+ #include "defs.h"
+ #include "gsl/gsl"
+-#include "hrtfbase.h"
+ #include "opthelpers.h"
+ 
+ 
+@@ -91,6 +91,156 @@ void ApplyCoeffs(std::span<f32x2> const Values, std::size_t const IrSize,
+     /* NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast) */
+ }
+ 
++/* Keeps the compiler from doing its own thing with a value: from folding a load
++ * into a later instruction, or making one index out of two pointers. Both cost
++ * an extra instruction where x86 code is translated.
++ */
++force_inline auto keep(__m128 &value) noexcept -> void { __asm__("" : "+x"(value)); }
++
++/* acc + x*mem. With UseFma it's rounded once, not twice. The fused instruction
++ * is the only one from AVX and everything around it remains SSE: a translator
++ * has to clear the upper half of each register an AVX instruction writes to.
++ */
++template<bool UseFma> [[nodiscard]]
++force_inline auto vmaddm(__m128 acc, __m128 const x, __m128 const &mem) noexcept -> __m128
++{
++    if constexpr(UseFma)
++        __asm__("vfmadd231ps %2, %1, %0" : "+x"(acc) : "x"(x), "m"(mem));
++    else
++        acc = _mm_add_ps(acc, _mm_mul_ps(x, mem));
++    return acc;
++}
++
++/* A response, as it is and one sample later: two of its samples as they are,
++ * the same two places one sample later, the next two as they are, and so on.
++ * There's silence in front of it and after it. With this, four input samples
++ * can be applied at once and everything is aligned.
++ */
++struct ResponsePair {
++    __m128 mPlain, mLater;
++};
++using ResponsePairs = std::array<ResponsePair, HrirLength/2 + 4>;
++
++/* The accumulated samples are loaded and stored once for four input samples,
++ * instead of once for each. They're added in the same order as one by one.
++ */
++template<bool UseFma>
++void ApplyFour(__m128 *__restrict accum, __m128 const *const accum_end,
++    ResponsePair const *__restrict resp, __m128 const x0, __m128 const x1, __m128 const x2,
++    __m128 const x3) noexcept NONBLOCKING
++{
++    do {
++        auto acc = accum[0];
++        keep(acc);
++        acc = vmaddm<UseFma>(acc, x0, resp[0].mPlain);
++        acc = vmaddm<UseFma>(acc, x1, resp[0].mLater);
++        acc = vmaddm<UseFma>(acc, x2, resp[-1].mPlain);
++        acc = vmaddm<UseFma>(acc, x3, resp[-1].mLater);
++        keep(acc);
++        accum[0] = acc;
++
++        acc = accum[1];
++        keep(acc);
++        acc = vmaddm<UseFma>(acc, x0, resp[1].mPlain);
++        acc = vmaddm<UseFma>(acc, x1, resp[1].mLater);
++        acc = vmaddm<UseFma>(acc, x2, resp[0].mPlain);
++        acc = vmaddm<UseFma>(acc, x3, resp[0].mLater);
++        keep(acc);
++        accum[1] = acc;
++
++        accum += 2;
++        resp += 2;
++        __asm__("" : "+r"(accum), "+r"(resp));
++    } while(accum != accum_end);
++}
++
++/* Applies a response to the input samples and accumulates the result. The
++ * n-th sample's gain is gain + gainstep*(count + n*countstep).
++ */
++void ApplyResponse(std::span<float const> const left, std::span<float const> const right,
++    std::span<f32x2> const AccumSamples, std::size_t const IrSize, ConstHrirSpan const Coeffs,
++    float const gain, float const gainstep, float count, float const countstep) noexcept
++    NONBLOCKING
++{
++    ASSUME(IrSize >= MinIrLength);
++    ASSUME(IrSize <= HrirLength);
++    auto const todo = left.size();
++    ASSUME(todo <= BufferLineSize);
++
++    auto const apply_one = [&](std::size_t const pos)
++    {
++        auto const g = gain + gainstep*count;
++        ApplyCoeffs(AccumSamples.subspan(pos), IrSize, Coeffs, left[pos]*g, right[pos]*g);
++        count += countstep;
++    };
++
++    /* NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast) */
++    auto pos = 0_uz;
++    if((reinterpret_cast<uintptr_t>(AccumSamples.data())&15) != 0 && todo > 0) [[unlikely]]
++        apply_one(pos++);
++
++    if(todo-pos >= 4)
++    {
++        /* Same as with a single sample, an odd response gets one more. */
++        auto const count4 = (IrSize+1) >> 1;
++        auto pairs = ResponsePairs{};
++        auto last = _mm_setzero_ps();
++        for(auto const i : std::views::iota(0_uz, count4))
++        {
++            auto const cur = _mm_load_ps(Coeffs[i*2].data());
++            pairs[i+1].mPlain = cur;
++            pairs[i+1].mLater = _mm_shuffle_ps(last, cur, _MM_SHUFFLE(1, 0, 3, 2));
++            last = cur;
++        }
++        pairs[count4+1].mLater = _mm_movehl_ps(_mm_setzero_ps(), last);
++
++        /* Four input samples reach three samples further than one does. */
++        auto const len4 = (count4+3) & ~1_uz;
++        auto const groups = (todo-pos) / 4;
++        /* The last group's end is checked here for all of them. */
++        auto const accum = AccumSamples.subspan(pos, (groups-1)*4 + len4*2);
++        auto *acc = reinterpret_cast<__m128*>(accum.data());
++
++        auto const gain4 = _mm_set1_ps(gain);
++        auto const gainstep4 = _mm_set1_ps(gainstep);
++        auto const countstep4 = _mm_set1_ps(countstep*4.0f);
++        auto count_4 = _mm_setr_ps(count, count+countstep, count+countstep*2.0f,
++            count+countstep*3.0f);
++        auto const apply_all = [&]<bool UseFma>()
++        {
++            auto const *src_left = &left[pos];
++            auto const *src_right = &right[pos];
++            for(auto n = groups;n > 0;--n)
++            {
++                auto const g = _mm_add_ps(gain4, _mm_mul_ps(gainstep4, count_4));
++                count_4 = _mm_add_ps(count_4, countstep4);
++                auto const l = _mm_mul_ps(_mm_loadu_ps(src_left), g);
++                auto const r = _mm_mul_ps(_mm_loadu_ps(src_right), g);
++                src_left += 4;
++                src_right += 4;
++
++                auto const lr01 = _mm_unpacklo_ps(l, r);
++                auto const lr23 = _mm_unpackhi_ps(l, r);
++                ApplyFour<UseFma>(acc, acc + len4, &pairs[1], _mm_movelh_ps(lr01, lr01),
++                    _mm_movehl_ps(lr01, lr01), _mm_movelh_ps(lr23, lr23),
++                    _mm_movehl_ps(lr23, lr23));
++                acc += 2;
++            }
++        };
++        if((CPUCapFlags&CPU_CAP_FMA))
++            apply_all.template operator()<true>();
++        else
++            apply_all.template operator()<false>();
++
++        pos += groups*4;
++        count += countstep*gsl::narrow_cast<float>(groups*4);
++    }
++    /* NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast) */
++
++    while(pos < todo)
++        apply_one(pos++);
++}
++
+ force_inline void MixLine(std::span<float const> const InSamples, std::span<float> const dst,
+     float &CurrentGain, float const TargetGain, float const delta, std::size_t const fade_len,
+     std::size_t const realign_len, std::size_t const Counter) noexcept NONBLOCKING
+@@ -332,14 +482,35 @@ void Resample_BSinc_SSE(InterpState const *const state, std::span<float const> c
+ void MixHrtf_SSE(std::span<float const> const InSamples, std::span<f32x2> const AccumSamples,
+     unsigned const IrSize, MixHrtfFilter const *const hrtfparams, std::size_t const SamplesToDo)
+     noexcept NONBLOCKING
+-{ MixHrtfBase<ApplyCoeffs>(InSamples, AccumSamples, IrSize, hrtfparams, SamplesToDo); }
++{
++    ASSUME(SamplesToDo > 0);
++    ASSUME(SamplesToDo <= BufferLineSize);
++
++    ApplyResponse(InSamples.subspan(HrtfHistoryLength-hrtfparams->Delay[0], SamplesToDo),
++        InSamples.subspan(HrtfHistoryLength-hrtfparams->Delay[1], SamplesToDo), AccumSamples,
++        IrSize, hrtfparams->Coeffs, hrtfparams->Gain, hrtfparams->GainStep, 0.0f, 1.0f);
++}
+ 
+ void MixHrtfBlend_SSE(std::span<float const> const InSamples, std::span<f32x2> const AccumSamples,
+     unsigned const IrSize, HrtfFilter const *const oldparams, MixHrtfFilter const *const newparams,
+     std::size_t const SamplesToDo) noexcept NONBLOCKING
+ {
+-    MixHrtfBlendBase<ApplyCoeffs>(InSamples, AccumSamples, IrSize, oldparams, newparams,
+-        SamplesToDo);
++    ASSUME(SamplesToDo > 0);
++    ASSUME(SamplesToDo <= BufferLineSize);
++
++    auto const count = gsl::narrow_cast<float>(SamplesToDo);
++    if(oldparams->Gain > GainSilenceThreshold) [[likely]]
++        ApplyResponse(InSamples.subspan(HrtfHistoryLength-oldparams->Delay[0], SamplesToDo),
++            InSamples.subspan(HrtfHistoryLength-oldparams->Delay[1], SamplesToDo), AccumSamples,
++            IrSize, oldparams->Coeffs, 0.0f, oldparams->Gain/count, count, -1.0f);
++
++    /* The first sample is silent here, it's only given so the rest stay
++     * aligned.
++     */
++    if(newparams->GainStep*count > GainSilenceThreshold) [[likely]]
++        ApplyResponse(InSamples.subspan(HrtfHistoryLength-newparams->Delay[0], SamplesToDo),
++            InSamples.subspan(HrtfHistoryLength-newparams->Delay[1], SamplesToDo), AccumSamples,
++            IrSize, newparams->Coeffs, 0.0f, newparams->GainStep, 0.0f, 1.0f);
+ }
+ 
+ void MixDirectHrtf_SSE(FloatBufferSpan const LeftOut, FloatBufferSpan const RightOut,
+@@ -347,8 +518,37 @@ void MixDirectHrtf_SSE(FloatBufferSpan const LeftOut, FloatBufferSpan const Righ
+     std::span<float, BufferLineSize> const TempBuf, std::span<HrtfChannelState> const ChanState,
+     std::size_t const IrSize, std::size_t const SamplesToDo) noexcept NONBLOCKING
+ {
+-    MixDirectHrtfBase<ApplyCoeffs>(LeftOut, RightOut, InSamples, AccumSamples, TempBuf, ChanState,
+-        IrSize, SamplesToDo);
++    ASSUME(SamplesToDo > 0);
++    ASSUME(SamplesToDo <= BufferLineSize);
++
++    std::ignore = std::ranges::mismatch(InSamples, ChanState,
++        [&](FloatConstBufferSpan const input, HrtfChannelState &state)
++    {
++        /* For dual-band processing, the signal needs extra scaling applied to
++         * the high frequency response. The band-splitter applies this scaling
++         * with a consistent phase shift regardless of the scale amount.
++         */
++        state.mSplitter.processHfScale(std::span{input}.first(SamplesToDo), TempBuf,
++            state.mHfScale);
++
++        auto const samples = std::span<float const>{TempBuf}.first(SamplesToDo);
++        ApplyResponse(samples, samples, AccumSamples, IrSize, state.mCoeffs, 1.0f, 0.0f, 0.0f,
++            0.0f);
++        return true;
++    });
++
++    /* Add the HRTF signal to the existing "direct" signal. */
++    std::ranges::transform(LeftOut | std::views::take(SamplesToDo),
++        AccumSamples | std::views::elements<0>, LeftOut.begin(), std::plus{});
++    std::ranges::transform(RightOut | std::views::take(SamplesToDo),
++        AccumSamples | std::views::elements<1>, RightOut.begin(), std::plus{});
++
++    /* Copy the new in-progress accumulation values to the front and clear the
++     * following samples for the next mix.
++     */
++    auto const accum_inprog = AccumSamples.subspan(SamplesToDo, HrirLength);
++    auto const accum_iter = std::ranges::copy(accum_inprog, AccumSamples.begin()).out;
++    std::fill_n(accum_iter, SamplesToDo, f32x2{});
+ }
+ 
+ 
