@@ -42,7 +42,12 @@ Soft's own options, each of these is needed:
     differs by its rounding, about 100 dB below the sound.
   - The reverb doesn't fade or interpolate where nothing changes (between
     the same two taps, without modulation), and effects' buffers are cleared
-    a line at a time and not a sample at a time. Both bit for bit the same."""
+    a line at a time and not a sample at a time. Both bit for bit the same.
+  - A thread that waits for the mixer to be done with a piece (which starting
+    or stopping a sound does) looks for 2 ms and then gives up its turn on the
+    core. It only looked, and a mixer interrupted on that same core could not
+    go on until the turn was over: 10 ms on the Switch, and up to 137 in Doom 3
+    with the profiler on, which cut the mixer's own turns short."""
 import argparse
 import os
 from pathlib import Path
