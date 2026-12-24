@@ -58,6 +58,29 @@ index b7f0918..7833e79 100644
  
          /* Process voices that have a playing source. */
          std::ranges::for_each(voices, [ctx,curtime,SamplesToDo](Voice *voice)
+diff --git a/alc/context.cpp b/alc/context.cpp
+index b7b7b73..1e03583 100644
+--- a/alc/context.cpp
++++ b/alc/context.cpp
+@@ -7,6 +7,7 @@
+ #include <numeric>
+ #include <optional>
+ #include <string_view>
++#include <tuple>
+ #include <utility>
+ 
+ #include "AL/efx.h"
+@@ -306,9 +307,7 @@ void Context::applyAllUpdates()
+      * updating to finish, before providing updates.
+      */
+     mHoldUpdates.store(true, std::memory_order_release);
+-    while((mUpdateCount.load(std::memory_order_acquire)&1) != 0) {
+-        /* busy-wait */
+-    }
++    std::ignore = WaitForEvenCount(mUpdateCount);
+ 
+ #if ALSOFT_EAX
+     if(mEaxNeedsCommit)
 diff --git a/alc/effects/reverb.cpp b/alc/effects/reverb.cpp
 index fcd9a56..6ef797b 100644
 --- a/alc/effects/reverb.cpp
@@ -224,6 +247,72 @@ index 31096e0..1e4d129 100644
  };
  
  struct CPUInfo {
+diff --git a/core/device.h b/core/device.h
+index 026a2c5..1f6f9a8 100644
+--- a/core/device.h
++++ b/core/device.h
+@@ -10,6 +10,7 @@
+ #include <ranges>
+ #include <span>
+ #include <string>
++#include <thread>
+ #include <variant>
+ 
+ #include "alformat.hpp"
+@@ -41,6 +42,40 @@ class FrontStablizer;
+ struct HrtfStore;
+ 
+ 
++/**
++ * Waits for a count to be even that is odd while the mixer works, and returns
++ * it. A mixer that runs on another core is soon done. But it may have been
++ * interrupted on the very core this thread runs on, and then it can't go on
++ * for as long as this thread keeps looking: with threads of the same priority
++ * taking turns of 10ms, as they do on the Switch, that's 10ms for nothing, and
++ * more if the mixer loses its turn again before it's done. So after 2ms let it
++ * have the core.
++ */
++[[nodiscard]] inline
++auto WaitForEvenCount(std::atomic<unsigned> const &count) noexcept -> unsigned
++{
++    auto value = count.load(std::memory_order_acquire);
++    if((value&1) == 0) [[likely]]
++        return value;
++
++    auto const patience = std::chrono::steady_clock::now() + std::chrono::milliseconds{2};
++    do {
++        for(auto tries = 0;tries < 256;++tries)
++        {
++            value = count.load(std::memory_order_acquire);
++            if((value&1) == 0) return value;
++        }
++    } while(std::chrono::steady_clock::now() < patience);
++
++    while((value&1) != 0)
++    {
++        std::this_thread::yield();
++        value = count.load(std::memory_order_acquire);
++    }
++    return value;
++}
++
++
+ inline constexpr auto MinOutputRate = 8000_uz;
+ inline constexpr auto MaxOutputRate = 192000_uz;
+ inline constexpr auto DefaultOutputRate = 48000_uz;
+@@ -361,11 +396,7 @@ struct DeviceBase {
+ 
+     /** Waits for the mixer to not be mixing or updating the clock. */
+     [[nodiscard]] auto waitForMix() const noexcept -> unsigned
+-    {
+-        auto refcount = mMixCount.load(std::memory_order_acquire);
+-        while((refcount&1)) refcount = mMixCount.load(std::memory_order_acquire);
+-        return refcount;
+-    }
++    { return WaitForEvenCount(mMixCount); }
+ 
+     /**
+      * Helper to get the current clock time from the device's ClockBase, and
 diff --git a/core/filters/biquad.cpp b/core/filters/biquad.cpp
 index 0c650b6..d378995 100644
 --- a/core/filters/biquad.cpp
