@@ -14947,13 +14947,13 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "core",
-   "version": 7,
+   "version": 8,
    "size": 2293760,
-   "sha256": "9f2db0ac7d3a5ff92be21fd2d1fb676dce2102141c5ccd3343bddc4718472ca3",
+   "sha256": "6c1baf12fd6330092f8ebae703dc2beb6e1850613ac3f1fc0bf5b25a8a488785",
    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/ntdll.dll",
    "source": {
     "repo": "berlint-hub/autorun",
-    "commit": "67ea45b074f9f5d3c9457b8918a029d3bf1c4ae1",
+    "commit": "3aa6212a64aeb27d0b9024520ac3629a1dbae757",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -14973,8 +14973,8 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 693380,
-    "sha256": "e465ddcc8636031d0ad5bf1d734f397a4abd1783fd0d9dc4dab2392b7bbaa0f5",
+    "size": 693663,
+    "sha256": "049babc62cefd46fe182130c33b6f8b4ad254319607fa6f7b3d7f44066026d99",
     "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/ntdll.dll.z"
    }
   },
