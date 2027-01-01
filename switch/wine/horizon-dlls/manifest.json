@@ -13122,13 +13122,13 @@
    "path": "drive_c/windows/system32",
    "arch": "aarch64",
    "category": "c-runtime",
-   "version": 3,
+   "version": 4,
    "size": 2686976,
-   "sha256": "ce87169ccc59395f719ed07755197b635cb8c722d55bb98246b854eee3d0d7cb",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/msvcp140.dll",
+   "sha256": "d1108e892ecc861cc55c1276c8e56081400da7894fdf6d12cb8093039be441e1",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/system32/msvcp140.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "fb9e3918c758ce9944a9145a3f850557ebaaa048",
+    "repo": "berlint-hub/autorun",
+    "commit": "491221bd3d42ce36f6d7f7606f446549e8770a6d",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -13144,9 +13144,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 543145,
-    "sha256": "df4dc1b68afe17ac020d42ed1511af5101b8522c55d39c1aa898a3136169c5bb",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/msvcp140.dll.z"
+    "size": 543075,
+    "sha256": "02b26ea4b02bb9ed4bc48e2472fc54febd16d78e92ff0796a541ceaffa044971",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/system32/msvcp140.dll.z"
    }
   },
   {
@@ -41124,13 +41124,13 @@
    "path": "drive_c/windows/syswow64",
    "arch": "i386",
    "category": "c-runtime",
-   "version": 2,
+   "version": 3,
    "size": 1171456,
-   "sha256": "38d89febc0c853e933bc85d05554efe7fa55f51e26b90e5fb2b38507d58f47eb",
-   "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/msvcp140.dll",
+   "sha256": "262802cda2f27ced406712c8371435d77d18ea24ed0646f044a3bbb0821c9c1f",
+   "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/switch/wine/drive_c/windows/syswow64/msvcp140.dll",
    "source": {
-    "repo": "autorunhq/autorun",
-    "commit": "14ebe6b92ea5631b3b9d8b687a20503655d40eb1",
+    "repo": "berlint-hub/autorun",
+    "commit": "491221bd3d42ce36f6d7f7606f446549e8770a6d",
     "origin": "wine",
     "modified": true,
     "paths": [
@@ -41146,9 +41146,9 @@
    "classes": [],
    "compressed": {
     "encoding": "zlib",
-    "size": 288409,
-    "sha256": "921de7bfca9a05411b8f6f8a11d9afe492a4566df6e111363ab50ee0345d67b0",
-    "url": "https://raw.githubusercontent.com/autorunhq/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/msvcp140.dll.z"
+    "size": 288560,
+    "sha256": "b2112f0b68dacdbaffc8c9e1924b45d63428828ba3763cad1459b746a636050e",
+    "url": "https://raw.githubusercontent.com/berlint-hub/autorun-horizon-dlls/main/compressed/switch/wine/drive_c/windows/syswow64/msvcp140.dll.z"
    }
   },
   {
